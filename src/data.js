@@ -1,4 +1,5 @@
 // Everything you can fly, fit, buy or pick up, how hard the enemy fights, and the save game.
+export const NAME = 'Red Nova';
 
 // ---------------------------------------------------------------- ships
 // Every ship is worth flying: each is best at something and pays for it somewhere else. Price buys variety, not power.
@@ -218,7 +219,7 @@ export function mods(run, ship) {
 
 // ---------------------------------------------------------------- save game
 // Free Play keeps its own save beside the pilot's, so nothing done in one ever touches the other.
-const store = globalThis.localStorage, KEYS = { pilot: 'dreadfall-save', free: 'dreadfall-free' }, MODE = 'dreadfall-mode', STORY = 10;
+const store = globalThis.localStorage, KEYS = { pilot: 'rednova-save', free: 'rednova-free' }, MODE = 'rednova-mode', STORY = 10;
 export const mode = { free: store?.getItem(MODE) === 'free' };
 function read() {
   let x = {}; try { x = JSON.parse(store?.getItem(mode.free ? KEYS.free : KEYS.pilot) || '{}'); } catch {}

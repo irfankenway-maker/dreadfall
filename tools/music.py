@@ -1,4 +1,4 @@
-"""Composes the score of Dreadfall as MIDI and renders it with FluidSynth and the FluidR3 soundfont (MIT licence).
+"""Composes the score of Red Nova as MIDI and renders it with FluidSynth and the FluidR3 soundfont (MIT licence).
 Usage: python tools/music.py SOUNDFONT.sf2"""
 import os, subprocess, sys, random
 import mido

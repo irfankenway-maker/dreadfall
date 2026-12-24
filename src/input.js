@@ -1,7 +1,7 @@
 // Left half of the screen is a floating stick; the right side has the missile, special, target and throttle. Keyboard works too.
 export const input = { x: 0, y: 0, fire: false, boost: false, brake: false, missile: false, special: false, flare: false, skill: false, next: false, watch: false, active: false, thr: 1, brk: 1, hard: false };   // thr and brk: how far the throttle is pushed; hard: braking all the way, for a drift
-export const settings = Object.assign({ pull: true, expert: false, autogun: true, help: true, sens: 1, cockpit: false, level: 'normal', speed: 'throttle', fps: 120, bright: 1, shake: true, sound: true, music: true, chat: true, buzz: true }, JSON.parse(localStorage.getItem('dreadfall-settings') || '{}'));
-export const saveSettings = () => localStorage.setItem('dreadfall-settings', JSON.stringify(settings));
+export const settings = Object.assign({ pull: true, expert: false, autogun: true, help: true, sens: 1, cockpit: false, level: 'normal', speed: 'throttle', fps: 120, bright: 1, shake: true, sound: true, music: true, chat: true, buzz: true }, JSON.parse(localStorage.getItem('rednova-settings') || '{}'));
+export const saveSettings = () => localStorage.setItem('rednova-settings', JSON.stringify(settings));
 export const haptic = { fn: null }, stick = { x: 0, y: 0 };   // filled in by the controller
 export const buzz = (p) => { if (settings.buzz) { navigator.vibrate?.(p); haptic.fn?.(p); } };
 

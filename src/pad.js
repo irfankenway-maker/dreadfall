@@ -9,8 +9,8 @@ export const ACTIONS = { missile: ['Launch missile', B, R1], special: ['Special 
 const NAMES = ['A', 'B', 'X', 'Y', 'L1', 'R1', 'L2', 'R2', 'View', 'Menu', 'L3', 'R3', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right', 'L stick up', 'L stick down', 'L stick left', 'L stick right', 'R stick up', 'R stick down', 'R stick left', 'R stick right'], ORDERS = ['attack', 'split', 'cover', 'form'];
 const factory = () => ({ steer: 'l', look: true, keys: Object.fromEntries(Object.entries(ACTIONS).map(([k, [, a = null, b = null]]) => [k, [a, b]])) });
 export const layout = factory();
-try { const o = JSON.parse(localStorage.getItem('dreadfall-controls')); if (o) { layout.steer = o.steer === 'r' ? 'r' : 'l'; layout.look = o.look !== false; for (const k in ACTIONS) if (Array.isArray(o.keys?.[k])) layout.keys[k] = [0, 1].map((i) => (NAMES[o.keys[k][i]] ? o.keys[k][i] : null)); if (layout.keys.pause.every((b) => b === null)) layout.keys.pause[0] = START; } } catch {}
-const keep = () => localStorage.setItem('dreadfall-controls', JSON.stringify(layout));
+try { const o = JSON.parse(localStorage.getItem('rednova-controls')); if (o) { layout.steer = o.steer === 'r' ? 'r' : 'l'; layout.look = o.look !== false; for (const k in ACTIONS) if (Array.isArray(o.keys?.[k])) layout.keys[k] = [0, 1].map((i) => (NAMES[o.keys[k][i]] ? o.keys[k][i] : null)); if (layout.keys.pause.every((b) => b === null)) layout.keys.pause[0] = START; } } catch {}
+const keep = () => localStorage.setItem('rednova-controls', JSON.stringify(layout));
 export const resetLayout = () => { Object.assign(layout, factory()); keep(); };
 export const setSticks = (o) => { Object.assign(layout, o); for (const k in layout.keys) layout.keys[k] = layout.keys[k].map((b) => (free(b) ? b : null)); keep(); };
 export const nameOf = (b) => NAMES[b] || '', keysOf = (k) => layout.keys[k].filter((b) => b !== null), keyName = (k) => nameOf(keysOf(k)[0]);

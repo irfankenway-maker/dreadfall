@@ -1,0 +1,34 @@
+{
+  "name": "red-nova-deck",
+  "productName": "Red Nova",
+  "desktopName": "rednova.desktop",
+  "version": "1.1.0",
+  "description": "Red Nova for Steam Deck and Linux",
+  "author": "Red Nova",
+  "main": "main.cjs",
+  "private": true,
+  "scripts": {
+    "build": "cd .. && npm run build && rm -rf deck/dist && cp -r dist deck/dist && cd deck && electron-builder --linux AppImage --x64 --publish never && node manifest.cjs",
+    "start": "electron . --windowed"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.rednova.game",
+    "publish": null,
+    "afterPack": "./after-pack.cjs",
+    "electronLanguages": ["en-US"],
+    "files": ["main.cjs", "preload.cjs", "update.cjs", "art.cjs", "art/**", "dist/**"],
+    "toolsets": { "appimage": "1.0.3" },
+    "directories": { "output": "out", "buildResources": "res" },
+    "linux": {
+      "target": "AppImage",
+      "category": "Game",
+      "icon": "dist/icon-512.png",
+      "executableName": "rednova",
+      "artifactName": "RedNova-SteamDeck.AppImage"
+    }
+  }
+}

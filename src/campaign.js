@@ -34,7 +34,7 @@ export const ENEMY = new Set([C, A, M, Q, S, N, 'The Needle', 'Raider hulk']), F
 // goal: air (shoot them all down), ship (take a big ship apart), escort, defend, hold, chase, raid, ace. Fighters named in `foes` have to go unless the stage has another goal.
 export const MISSIONS = [
   {
-    id: 's1', gift: 'corvette', title: 'First Light', place: 'belt', sky: 'teal', seed: 11, time: 250, brief: 'Raiders are picking off cargo ships in the Kesh belt. It is your first flight with the Lantern Fleet, so stay close to your squadron and chase them off.',
+    id: 's1', gift: 'corvette', title: 'First Light', place: 'belt', sky: 'crimson', nova: 1, seed: 11, time: 250, brief: 'Raiders are picking off cargo ships in the Kesh belt. It is your first flight with the Lantern Fleet, so stay close to your squadron and chase them off.',
     open: [[O, 'Candle flight, this is Captain Sorrel. Raiders in the belt. You are clear to launch.'], [J, 'First day, Spark? Rule one. Don\'t fly into the rocks.'], [B, 'Rule two. Rule one is harder than it sounds.']],
     stages: [
       { goal: 'air', foes: ['locust', 'locust', 'brute'], text: 'Shoot down the raiders' },
@@ -100,7 +100,7 @@ export const MISSIONS = [
     win: [[M, 'There it is. That\'s how we used to fly.'], [R, 'Come home, Vesper.'], [M, 'Listen to me. The Snuffer fires in two days. Its generators... four of them...'], [O, 'All ships, we move now.']],
   },
   {
-    id: 's8', gift: 'aegis', title: 'Hold the Hearth', place: 'open', sky: 'crimson', seed: 71, time: 420, brief: 'Admiral Crane has found the Hearth. Stop the torpedoes before they reach her, then do what nobody in the fleet has ever done: bring down a dreadnought.',
+    id: 's8', gift: 'aegis', title: 'Hold the Hearth', place: 'open', sky: 'teal', seed: 71, time: 420, brief: 'Admiral Crane has found the Hearth. Stop the torpedoes before they reach her, then do what nobody in the fleet has ever done: bring down a dreadnought.',
     open: [[O, 'Torpedoes, all of them for us. Candle, please.'], [B, 'She said please. We\'re in trouble.'], [A, 'Captain Sorrel. I will make this quick.']],
     stages: [
       { goal: 'defend', salvos: [4, 5, 5], spare: 4, want: 2, pool: ['shrike', 'talon'], text: 'Shoot down the torpedoes' },
@@ -118,7 +118,7 @@ export const MISSIONS = [
     win: [[J, 'The star... it\'s getting brighter.'], [O, 'It\'s breathing again. Oh, well done. Well done, all of you.'], [N, 'All ships. This is the flagship Nightfall. Burn everything.']],
   },
   {
-    id: 's10', gift: 'night', title: 'Dreadfall', place: 'orbit', sky: 'ember', seed: 97, time: 460, brief: 'The Nightfall is over Halden with everything the Dominion has left. Break her shield, cut her systems, then fly the trench along her back to the reactor at the end of it.',
+    id: 's10', gift: 'night', title: 'Red Nova', place: 'orbit', sky: 'ember', nova: 1, seed: 97, time: 460, brief: 'The Nightfall is over Halden with everything the Dominion has left. Break her shield, cut her systems, then fly the trench along her back to the reactor at the end of it.',
     open: [[O, 'All ships, all pilots. This is the last one. Lanterns lit.'], [R, 'Lanterns lit.'], [J, 'Lanterns lit!'], [B, 'Lit. Very lit.'], [Q, 'You people are strange. Lanterns lit.']],
     stages: [
       { goal: 'air', foes: ['talon', 'talon', 'warden', 'shrike', 'shrike'], ships: ['titan'], text: 'Break through the fighters' },

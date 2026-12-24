@@ -1,0 +1,36 @@
+# Builds the Steam Deck download and flies it once on every change.
+# When the version in deck/package.json is new, it also publishes that version on the releases page.
+name: Steam Deck download
+on:
+  push:
+    branches: [main]
+concurrency: deck
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm ci
+        working-directory: deck
+      - run: npm run build
+        working-directory: deck
+      - name: Start it once and fly
+        run: |
+          sudo apt-get update && sudo apt-get install -y openbox xvfb
+          npm install --no-save playwright-core
+          xvfb-run -a -s "-screen 0 1280x800x24" sh -c "openbox & sleep 1; node scripts/deck-start.mjs deck/out/RedNova-SteamDeck.AppImage"
+      - name: Let it update itself
+        run: xvfb-run -a -s "-screen 0 1280x800x24" node scripts/deck-update.mjs deck/out/RedNova-SteamDeck.AppImage
+      - name: Publish a new version
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V="v$(node -p "require('./deck/package.json').version")"
+          if gh release view "$V" >/dev/null 2>&1; then echo "$V is already out."; exit 0; fi
+          gh release create "$V" deck/out/RedNova-SteamDeck.AppImage deck/out/latest.json --draft --target "$GITHUB_SHA" --title "Red Nova ${V#v}" --notes-file deck/NOTES.md
+          gh release edit "$V" --draft=false --latest

@@ -22,7 +22,7 @@ export function hullMat(o = {}) {
 }
 
 // ---- turrets and other parts. Barrels point to -Z, the mount's up is +Y.
-const G = '#7c828c', K = '#3e424b', L = '#a4aab4';
+const G = '#7a88ae', K = '#3a4264', L = '#a9b5d4';
 const TUR = {
   light: () => merge([colorize(new THREE.CylinderGeometry(3.4, 4, 2.4, 8).translate(0, 1.2, 0), K), loft([{ z: -3.4, y: 4, w: 1.6, h: 1.2 }, { z: -1, y: 4.2, w: 2.8, h: 2 }, { z: 3.2, y: 4, w: 2.4, h: 1.7 }], L, 6), tube(1.1, 4.2, -13, -3, .42, .6, K, 6), tube(-1.1, 4.2, -13, -3, .42, .6, K, 6)]),
   heavy: () => merge([colorize(new THREE.CylinderGeometry(8, 9.4, 4, 8).translate(0, 2, 0), K), loft([{ z: -8, y: 7.5, w: 4.6, h: 2.2 }, { z: -3, y: 8, w: 8, h: 4.4 }, { z: 8, y: 7.6, w: 7, h: 3.8 }], L, 6), box(0, 12, 2, 5, 1.8, 6, G), tube(3, 8, -30, -7, .95, 1.6, K, 8), tube(-3, 8, -30, -7, .95, 1.6, K, 8), tube(3, 8, -31.5, -28.5, 1.5, 1.4, G, 8), tube(-3, 8, -31.5, -28.5, 1.5, 1.4, G, 8)]),
@@ -35,8 +35,8 @@ const pod = (r) => merge([colorize(new THREE.CylinderGeometry(r, r * 1.25, r * .
 
 // ---- the hulls
 const oct = (z, w, h, y = 0, x = 0, k = .45) => ({ z, p: [[x - w * k, y + h], [x + w * k, y + h], [x + w, y + h * k], [x + w, y - h * k], [x + w * k, y - h], [x - w * k, y - h], [x - w, y - h * k], [x - w, y + h * k]] });
-const D1 = '#a9aeb7', D2 = '#8d929c', D3 = '#6d727c', DK = '#474b54', F1 = '#cfc6b6', F2 = '#a99f90', F3 = '#7d766c', FA = '#b5522e', R1 = '#8a5a40', R2 = '#6a6660', R3 = '#4c4a4c', R4 = '#a07a3c';
-const HX = [D1, D2, D3, D2, DK], FX = [F1, F2, F3, F2, '#8f6a4a'], RX = [R1, R2, R3, R4, R2];
+const D1 = '#aebad6', D2 = '#8a99be', D3 = '#606f9c', DK = '#3a4470', F1 = '#efe2c8', F2 = '#ccae86', F3 = '#93806c', FA = '#e4602a', R1 = '#b8643a', R2 = '#5c8490', R3 = '#3c4a62', R4 = '#e6a436';
+const HX = [D1, D2, D3, D2, DK, D1, D2, D3, D2, DK, D1, '#d2404c'], FX = [F1, F2, F3, F2, '#c07a40'], RX = [R1, R2, R3, R4, R2];
 
 // kit: b = hull, on(x, z, side) drops a point onto the hull from above (1), below (-1), or from the sides (x given = ±, side 'x')
 const KIND = {

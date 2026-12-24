@@ -5,9 +5,9 @@ import { makeShip, makeMissile, paintMat } from './ships.js';
 import { Capital, hullMat } from './capital.js';
 import { glow } from './light.js';
 
-const K = '#3e424b', G = '#7c828c', L = '#a4aab4', rad = (g, x = 0, y = 0, z = 0) => g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(x, y, z)));
+const K = '#3a4264', G = '#7a88ae', L = '#a9b5d4', rad = (g, x = 0, y = 0, z = 0) => g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(x, y, z)));
 const lampM = {}, lamp = (hex, k = 2.6) => (lampM[hex + k] ||= new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k) })), geos = {}, keep = (k, f) => (geos[k] ||= f());
-const group = (geo, extra) => { const g = new THREE.Group(), mat = paintMat({ main: '#8f959f', second: '#5d626c', accent: '#c23a2a' }), m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m); g.userData = { mat, flames: [], wings: [], guns: [[0, 6, -8]], tips: [], spin: 0 }; extra?.(g, mat); return g; };
+const group = (geo, extra) => { const g = new THREE.Group(), mat = paintMat({ main: '#94a2c4', second: '#55628e', accent: '#ee2f3e' }), m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m); g.userData = { mat, flames: [], wings: [], guns: [[0, 6, -8]], tips: [], spin: 0 }; extra?.(g, mat); return g; };
 const PROP = {
   sentry: () => group(keep('sentry', () => merge([loft([{ z: -9, w: 3, h: 1.4 }, { z: -3, w: 9, h: 2.4 }, { z: 5, w: 9, h: 2.4 }, { z: 10, w: 4, h: 1.4 }], G, 6), box(0, -4.5, 0, 3, 7, 3, K), box(-11, 0, 1, 8, 1, 7, K), box(11, 0, 1, 8, 1, 7, K), box(-15.5, 0, 1, 1.4, 9, 10, L), box(15.5, 0, 1, 1.4, 9, 10, L)])), (g, mat) => {
     const t = new THREE.Mesh(keep('sentryT', () => merge([loft([{ z: -4, w: 2.6, h: 1.6 }, { z: 0, w: 4, h: 2.6 }, { z: 4, w: 3, h: 2 }], L, 8), tube(-1.4, .2, -14, -3, .5, .7, K, 6), tube(1.4, .2, -14, -3, .5, .7, K, 6)])), mat); t.position.y = 5; t.castShadow = true; g.add(t); g.userData.top = t; const l = new THREE.Mesh(keep('eye', () => new THREE.IcosahedronGeometry(.9, 1)), lamp('#ff4a2a', 4)); l.position.set(0, 1.8, -3.4); t.add(l); }),
@@ -16,7 +16,7 @@ const PROP = {
   relay: () => group(keep('relay', () => merge([tube(0, 0, -26, 26, 3.4, 3.4, G, 8), box(0, 0, 14, 44, 1, 12, K), box(0, 0, 20, 2, 34, 2, K), ...[-1, 1].map((s) => rad(loft([{ z: 0, w: 1, h: 1 }, { z: 4, w: 9, h: 9 }, { z: 7, w: 13, h: 13 }], L, 14), 0, s * 1.2).translate(s * 9, 0, -14)), ball(0, 0, -27, 5, K, 1)])), (g) => { for (const s of [-1, 1]) { const l = glow('#ff4a2a', 20, s * 22, 2, 14, 3); g.add(l); } g.userData.spin = .2; }),
   torp: () => { const g = makeMissile('#6aff8a', 3.4); g.userData = { mat: paintMat({}), flames: [], wings: [], guns: [], tips: [], spin: 0 }; return g; },
 };
-const COAT = { dom: { main: '#9da3ad', second: '#6c727c', accent: '#c23a2a' }, clan: { main: '#8a6a4c', second: '#4c4a4c', accent: '#e08a2a', pattern: 'Splinter' }, ours: { main: '#ddd8cc', second: '#8f949c', accent: '#e07a2a', pattern: 'Stripe' } };
+const COAT = { dom: { main: '#a8b4d2', second: '#5c699a', accent: '#ee2f3e' }, clan: { main: '#c07038', second: '#37606e', accent: '#ffb42c', pattern: 'Splinter' }, ours: { main: '#f2eadb', second: '#8c9cc0', accent: '#f87a1e', pattern: 'Stripe' } };
 const WINGMEN = { Moth: ['quill', '#e8e2d4', '#5a88b0', '#f0c040', 'Chevron'], Kettle: ['anvil', '#d8d0bc', '#8f8a80', '#d0542a', 'Half and half'], Vane: ['lodestar', '#cfd4da', '#5c6470', '#4a9a7a', 'Stripe'] };
 export const makeWingman = (name) => { const [k, main, second, accent, pattern] = WINGMEN[name]; return makeShip(k, { main, second, accent, pattern, finish: 'satin' }); };
 // Anything that can be shot at: fighters come from ships.js, the rest from here.
@@ -26,7 +26,7 @@ export const makeOurs = (kind) => makeShip(kind, COAT.ours);
 // ---- solid scenery: a dock is a tunnel of frames you can fly through
 const cache = {}, v = new THREE.Vector3();
 function dock() {
-  if (cache.dock) return cache.dock; const h = new Hull(1e6), W = 150, H = 96, r = rng(5), T = 13, C = ['#6a707b', '#565b66', '#7d838e'];
+  if (cache.dock) return cache.dock; const h = new Hull(1e6), W = 150, H = 96, r = rng(5), T = 13, C = ['#6c7a9e', '#525e86', '#8592b6'];
   for (const z of [-330, -165, 0, 165, 330]) { h.box(0, H, z, W * 2 + T * 2, T * 2, 26, C[0], true).box(0, -H, z, W * 2 + T * 2, T * 2, 26, C[0], true).box(-W, 0, z, T * 2, H * 2, 26, C[1], true).box(W, 0, z, T * 2, H * 2, 26, C[1], true); h.box(-W, 0, z, T * 2 + 8, 40, 38, C[2]).box(W, 0, z, T * 2 + 8, 40, 38, C[2]).box(0, H, z, 60, T * 2 + 8, 38, C[2]); }
   for (const x of [-W, W]) for (const y of [-H, H]) h.box(x, y, 0, 15, 15, 700, C[1], true); for (const s of [-1, 1]) h.box(s * (W + 46), 0, 0, 70, 84, 250, C[0], true).greeble([s * (W + 82), 40, -120], [s * (W + 82), 40, 120], [s * (W + 82), -40, 120], [s * (W + 82), -40, -120], 40, 7, C, r, [s, 0, 0]);
   const lamps = []; for (const z of [-330, -165, 0, 165, 330]) for (const x of [-1, 1]) lamps.push(new THREE.BoxGeometry(2, 60, 3).translate(x * (W - T - 1.4), 0, z), new THREE.BoxGeometry(70, 2, 3).translate(x * 60, H - T - 1.4, z)); return (cache.dock = { geo: h.geometry(0), solids: h.solids, lamps: merge(lamps), r: 390 });

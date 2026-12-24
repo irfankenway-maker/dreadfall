@@ -3,17 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Dreadfall</title>
+<title>Red Nova</title>
 <meta name="description" content="A starfighter game. Fly with the Lantern Fleet, take giant warships apart piece by piece, and build your ship from what is left of them.">
 <meta name="theme-color" content="#070b16">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+// The game was called Dreadfall for its first hours. The old address sends you on, and your save comes with you.
+(() => { const h = location.hostname, KEYS = ['save', 'free', 'mode', 'controls', 'settings'], get = (k) => localStorage.getItem(k);
+  if (h.startsWith('dreadfall')) { const o = {}; for (const k of KEYS) { const v = get('dreadfall-' + k); if (v) o[k] = v; } location.replace('https://red-nova-game.vercel.app/' + (Object.keys(o).length ? '#from=' + encodeURIComponent(JSON.stringify(o)) : '')); return; }
+  if (!location.hash.startsWith('#from=')) return;
+  try { const t = location.hash.slice(6), o = JSON.parse(decodeURIComponent(t)); if (t.length < 200000 && !get('rednova-save')) for (const k of KEYS) if (typeof o[k] === 'string' && !o[k].includes('<')) { if (k !== 'mode') JSON.parse(o[k]); localStorage.setItem('rednova-' + k, o[k]); } } catch {}
+  history.replaceState(null, '', '/'); })();
+</script>
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
 </head>
 <body>
-<canvas id="gl" aria-label="Dreadfall game view"></canvas>
+<canvas id="gl" aria-label="Red Nova game view"></canvas>
 <canvas id="hud"></canvas>
 
 <div id="play" hidden>
@@ -45,7 +53,7 @@
 </div>
 
 <main id="menu" class="screen">
-  <h1>Dreadfall</h1>
+  <h1>Red Nova</h1>
   <p class="purse" id="purse1"></p>
   <div id="fresh" role="status" hidden><span id="freshT"></span><button id="freshB"></button></div>
   <div class="acts"><p id="pitch"></p><div class="row mains"><button id="go" class="big">Launch</button><button id="war" class="big alt">Seven Jumps</button></div><div class="row"><button id="toMap" class="txt">Missions</button><button id="toHangar" class="txt">Hangar</button><button id="opt" class="txt">Settings</button><button id="freeBtn" class="txt"></button><button id="install" class="txt" hidden>Install app</button><button id="quitGame" class="txt" hidden>Quit</button></div></div>

@@ -1,4 +1,4 @@
-# Dreadfall
+# Red Nova
 
 A starfighter game for phones, computers and the Steam Deck. Fly with the Lantern Fleet, take giant warships apart piece by piece, and build your ship from what is left of them.
 
@@ -13,4 +13,6 @@ npm install
 npm run dev
 ```
 
-`npm run build` writes the finished game to `dist`. `node scripts/smoke.mjs` clicks through that build (serve it first with `npx vite preview --port 4199`), and `node scripts/fly.mjs 2 .7` lets an autopilot fly the missions (against `npx vite --port 5199`). `tools/music.py` renders the music with FluidSynth and a General MIDI soundfont.
+`npm run build` writes the finished game to `dist`. `node scripts/smoke.mjs` clicks through that build (serve it first with `npx vite preview --port 4199`), and `node scripts/fly.mjs 2 .7` lets an autopilot fly the missions (against `npx vite --port 5199`). `tools/music.py` renders the music with FluidSynth and a General MIDI soundfont. `node scripts/looks.mjs out.jpg` puts the same scene in many skies on one sheet, to judge colour and light.
+
+The Steam Deck version lives in `deck`. Raise the version in `package.json` and `deck/package.json` and push: the workflow builds it, tests it and publishes it.

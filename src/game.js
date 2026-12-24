@@ -31,7 +31,7 @@ export class Game {
   // ---------------------------------------------------------------- the place
   loadPlace(m) {
     const key = [m.place, m.seed, m.sky, this.quality].join(); if (this.placeKey === key) return; this.placeKey = key; this.space?.dispose(); for (const x of this.blocks) x.dispose(); this.blocks.length = 0; this.clearCaps();
-    const keep = this.layout(m); this.space = new Space(this.scene, this.renderer, m.seed, { place: m.place, sky: m.sky, planet: m.planet, front: m.front, quality: this.quality, keep, rocks: m.rocks }); this.furnish(m);
+    const keep = this.layout(m); this.space = new Space(this.scene, this.renderer, m.seed, { place: m.place, sky: m.sky, nova: m.nova, planet: m.planet, front: m.front, quality: this.quality, keep, rocks: m.rocks }); this.furnish(m);
   }
   setShip(kind) {
     const K = this.ships[kind] ||= (() => { const s = makeShip(kind, coat(kind)); s.userData.mat.userData.u.hotC.value.set(1, .35, .1); this.scene.add(s); return s; })(); for (const k in this.ships) this.ships[k].visible = k === kind; this.ship = K; this.kind = kind; this.J = SHIPS[kind]; this.eye.fromArray(K.userData.eye || [0, 1.4, -2]); this.K = SKILLS[this.J.skill]; this.dress(kind);
