@@ -640,6 +640,60 @@ K: Guns loaded. | K: Did you load them the right way round this time?
 K: I transferred here because it was quiet.
 K: Something's moving out there. | K: Everything's moving out there. It's space.
 K: Is it my turn to watch the fuel? | K: It's always your turn.`,
+  fleet: `
+Y: Our port guns are gone. | O: Can you still fight? | Y: Turning her round now. She has another side.
+Y: Hull open on four decks. Everybody is out of there. | Y: Keep firing. We are only colder.
+Y: We are a grain ship with two guns! Where do you want us? | O: Beside something bigger.
+Y: All batteries, on my word. | Y: Word.
+Y: Their big one has turned to us. | O: Then it has turned its back on somebody else.
+Y: Bridge to gun deck, what was that? | Y: That was the other half of the gun deck, sir.
+Y: Somebody's fighters just went between our masts! | w: Sorry! Short cut!
+Y: We are drifting into the line. | O: Good. Drift with your guns on.
+Y: The cook is on the forward gun. | O: Is the cook any good? | Y: The cook is terrifying.
+Y: Third broadside. She is still there. | Y: Fourth broadside. She is less there.
+Y: Medical to every ship that has room: we have none left. | Y: Send them over. We have a ballroom.
+Y: Who is flying through our salvo? | O: That's Spark. Shoot round them.
+Y: To the starfighters off our bow: thank you. We counted eleven torpedoes. We only met two.
+Z: Line ships, hold your stations. | Z: Our station is on fire. | Z: Then hold it carefully.
+Z: Gunnery, you are hitting the wrong ship. | Z: It was in front of the right one.
+Z: Why are there so many of them? | Z: Intelligence said forty. | Z: Forty what?
+Z: All batteries, cross your fire over the middle. | w: That's where we are!
+J: How many ships is that? | B: All of them, I think.
+B: I lost count at sixty. | J: Sixty what? | B: Explosions.
+R: Watch the heavy bolts. They aren't meant for you, and they won't care.
+J: The sky is just... guns. | B: There's some sky up there. Behind the guns.
+O: Every captain out there is watching the little lights go by. That's us. Fly well.
+L: Second wing going in under the big one. | L: Mind her chin. There's a gun on it.
+L: We've got forty fighters up here and nobody knows who's chasing who! | O: Chase the ones with green lasers.
+`,
+  lostfoe: `
+Y: She's breaking! Their cruiser is breaking up! | O: Clear the wreck, everyone. She'll go all at once.
+L: Big one going down on their side! | J: Look at her burn!
+Z: This is the bridge. All hands to the pods. All hands to the pods. | O: Let the pods go.
+Y: That was ours! That was our salvo! | Y: It was OUR salvo. | O: It was everybody's salvo.
+R: One of theirs is folding. | B: Can ships fold? | R: Once.
+Z: We are losing the line! | Z: Then move the line!
+`,
+  lostally: `
+Y: We're done for. Crew is away. Point her at them and lock the wheel.
+O: One of ours is going. Pods first, everybody. Keep the fighters off the pods.
+Y: It was a good ship. | O: It was a very good ship.
+L: We're losing one over here! | O: I see her. I see her.
+R: They held the line for an hour. | R: So will we.
+Y: All hands are off. Somebody shoot the thing that did this.
+`,
+  newally: `
+Y: Sorry we're late. Where do you want us? | O: In the gap. Quickly.
+Y: Just jumped in. Oh. Oh, that is a lot of ships. | O: Welcome. Pick one.
+O: Fresh guns on our side. Make room in the line.
+Y: We heard there was a fight. | O: You heard right.
+`,
+  newfoe: `
+R: Another one just dropped in on their side. | B: Do they grow these?
+Z: Reinforcements on station. Resume firing.
+O: They have filled the gap. Then we make another gap.
+J: They've got MORE? | B: They've always got more. That's their whole idea.
+`,
   foeship: `
 S: Turret crews, lead your targets. | S: They won't hold still! | S: That's what lead means!
 S: Bridge, we have a small fire. | S: How small? | S: It was small when I called.
@@ -846,7 +900,7 @@ U: She will need that to see with!`,
 // How much a line matters: a higher one cuts in on a lower one. Everything not named here is a 2.
 export const PRIO = { missile: 3, low: 3, again: 3, time: 3, shielddown: 3, core: 3, homehit: 3, scramble: 3, hunter: 4, dying: 4, getout: 4, gleanopen: 4, gleandown: 4, torn: 3, shipdown: 4, down: 5, win: 5, late: 5, open: 4, stage: 4 };
 // Seconds before the same subject comes up again, and how often it is mentioned at all.
-export const REST = { kill: 4, killclan: 4, part: 7, wing: 9, streak: 10, missile: 10, dodge: 8, flared: 8, hit: 10, low: 15, bump: 15, evade: 9, miss: 14, special: 14, far: 14, rail: 12, longshot: 8, closekill: 9, rocket: 18, laser: 18, hole: 12, friend: 6, more: 9, torps: 9, killtorp: 5, killpod: 5, killsite: 8, killcage: 10, killeye: 16, hooked: 15, torn: 5, gleanopen: 8, skill: 18 };
+export const REST = { kill: 4, killclan: 4, part: 7, wing: 9, streak: 10, missile: 10, dodge: 8, flared: 8, hit: 10, low: 15, bump: 15, evade: 9, miss: 14, special: 14, far: 14, rail: 12, longshot: 8, closekill: 9, rocket: 18, laser: 18, hole: 12, friend: 6, more: 9, torps: 9, killtorp: 5, killpod: 5, killsite: 8, killcage: 10, killeye: 16, hooked: 15, torn: 5, gleanopen: 8, skill: 18, lostfoe: 20, lostally: 20, newfoe: 30, newally: 30 };
 export const ODDS = { kill: .75, killclan: .8, part: .55, wing: .6, dodge: .8, hit: .6, evade: .7, miss: .5, special: .5, far: .5, rail: .5, longshot: .8, closekill: .7, rocket: .4, laser: .6, more: .7, killsite: .6, killeye: .5, hooked: .7, skill: .7 };
 
 const parse = (s) => s.split(' | ').map((l) => { const i = l.indexOf(': '); return [l.slice(0, i), l.slice(i + 2).trim()]; });
@@ -855,5 +909,5 @@ export const TALK = Object.fromEntries(Object.entries(T).map(([k, s]) => [k, s.t
 export const ASHES = ['Cinder', 'Soot', 'Umber', 'Slate', 'Pitch', 'Murk', 'Gloom', 'Ash', 'Tar', 'Flint', 'Smoke', 'Clinker'];
 export const RAIDERS = ['Two-Teeth', 'Barnacle', 'Old Nan', 'Crowbar', 'Thimble', 'Gristle', 'Spoons', 'Lucky Pat', 'Dent', 'Weevil', 'Patches', 'Uncle Bolt', 'Mudlark', 'Ratchet'];
 export const NAMES = { O: 'Sorrel', J: 'Moth', B: 'Kettle', R: 'Vane', T: 'Marigold', C: 'Dominion Control', A: 'Admiral Crane', M: 'Vesper', Q: 'Jessamy Rake', X: 'Courier', P: 'Auntie Pim', U: 'Harbourmaster' };
-export const POOLS = { H: ['Hearth bridge', 'Hearth deck'], L: ['Torch Two', 'Flare Six', 'Ember One', 'Taper Four'], S: ['Dominion bridge', 'Dominion gunnery'], K: ['Depot crew', 'Dock crew'] };
-export const OURS = new Set(['P', 'O', 'J', 'B', 'R', 'w', 'v', 'H', 'L', 'T', 'Q']);
+export const POOLS = { H: ['Hearth bridge', 'Hearth deck'], L: ['Torch Two', 'Flare Six', 'Ember One', 'Taper Four'], S: ['Dominion bridge', 'Dominion gunnery'], K: ['Depot crew', 'Dock crew'], Y: ['Quiet Harvest', 'Second Lantern', 'Tin Whistle', 'Old Promise', 'Kind Regards', 'Long Table'] };
+export const OURS = new Set(['Y', 'P', 'O', 'J', 'B', 'R', 'w', 'v', 'H', 'L', 'T', 'Q']);

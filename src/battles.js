@@ -6,21 +6,22 @@ import { V } from './math.js';
 import { Gleaner, Buoy, Bones, Village } from './gleaner.js';
 import { Wave, Flotsam, Twister, inWave, mid } from './wave.js';
 import { SEA } from './shore.js';
+import { Armada, Barrel } from './armada.js';
 import { Euler } from 'three';
 const O = 'Sorrel', J = 'Moth', B = 'Kettle', R = 'Vane', LV = 'Long Vigil', DC = 'Dominion Control', NJ = 'Nightjar', T9 = 'Cutter Nine', OV = 'Overseer', PIM = 'Auntie Pim', HM = 'Harbourmaster';
 const DOM = ['halo', 'thorn', 'halo', 'manta'], HARD = ['thorn', 'warden', 'halo', 'manta', 'thorn'];
 const duelAll = (g, A, E) => { for (const a of A) for (const e of E) g.duel(a, e); };
-// Far lines of both fleets, for the size of it all. They shoot, but nobody can reach them.
-const lines = (g, q, z = 0) => { const l = [g.put('beacon', 'ally', [3300, 420, z - 900], .15, { friend: true, far: true, sail: 0 }), g.put('vigil', 'ally', [3900, -160, z + 900], .1, { friend: true, far: true, sail: 0 })], e = [g.put('bastion', 'foe', [-3500, 260, z - 700], Math.PI - .1, { far: true, sail: 0 }), g.put('frigate', 'foe', [-3000, -260, z + 600], Math.PI, { far: true, sail: 0 })]; if (q) { e.push(g.put('bastion', 'foe', [-1500, 560, z - 5200], 2.5, { far: true, sail: 0 })); l.push(g.put('hearth', 'ally', [2300, 640, z - 4300], -.5, { friend: true, far: true, sail: 0 })); } if (q > 1) e.push(g.put('corvette', 'foe', [-2700, 520, z + 1500], 3, { far: true, sail: 0 })); duelAll(g, l, e); return [l, e]; };
+// Far lines of both fleets, for the size of it all. They shoot, but nobody can reach them. The Armada adds dozens more: they only cost a few draw calls.
+const lines = (g, q, z = 0, o = {}) => { const l = [g.put('beacon', 'ally', [3300, 420, z - 900], .15, { friend: true, far: true, sail: 0 }), g.put('vigil', 'ally', [3900, -160, z + 900], .1, { friend: true, far: true, sail: 0 })], e = [g.put('bastion', 'foe', [-3500, 260, z - 700], Math.PI - .1, { far: true, sail: 0 }), g.put('frigate', 'foe', [-3000, -260, z + 600], Math.PI, { far: true, sail: 0 })]; duelAll(g, l, e); new Armada(g, { z, keep: [...l, ...e], ...o }); return [l, e]; };
 
 const SIEGE = {
   id: 'siege', name: 'The Siege of Ovandis', where: 'Above the storm world Ovandis', col: ['#2f6fb0', '#9fd6ff', '#ffb25a'], long: 'About 12 minutes', gift: 'vigillamp', seed: 41, place: 'orbit',
   brief: 'The Dominion wants Ovandis, and it has sent every ship it can spare. So have we. Two fleets lie side by side with their guns out, and the only way through is down the middle.',
   acts: [
-    { title: 'Between the walls', sky: 'azure', arena: 6400, roof: 900, start: [0, 260, 4900, 0, -.05], time: 330, level: .6,
+    { title: 'Between the walls', sky: 'azure', arena: 6400, roof: 900, start: [40, 260, 6000, 0, 0], time: 335, level: .6,
       scene(g, q) {
         const E = [g.stand('w1', 'bastion', 'foe', [-560, 10, 3300], Math.PI + .06), g.stand('w2', 'bastion', 'foe', [-600, 150, 1300], Math.PI - .05), g.stand('w3', 'bastion', 'foe', [-150, -40, -2750], Math.PI * .5 + .25, { name: 'Iron Litany', crew: true, bare: true })], A = [g.stand('lv', 'vigil', 'ally', [620, -60, 2500], .04), g.stand('a2', 'hearth', 'ally', [640, 120, 500], -.05)]; for (const S of E.slice(0, 2)) S.lance = [40, 5, 20];
-        if (q) { E.push(g.stand('w4', 'frigate', 'foe', [-420, -260, 2300], Math.PI)); A.push(g.stand('a3', 'beacon', 'ally', [430, 300, 3700], .1), g.stand('a4', 'runner', 'ally', [360, -250, 1400], 0)); E[3].lance = [0, 0, -190]; } if (q > 1) E.push(g.stand('w5', 'corvette', 'foe', [-380, 300, 400], Math.PI)); g.hearth = A[0]; duelAll(g, A, E.filter((x) => x.tag !== 'w3')); lines(g, q, -600);
+        if (q) { E.push(g.stand('w4', 'frigate', 'foe', [-420, -260, 2300], Math.PI)); A.push(g.stand('a3', 'beacon', 'ally', [430, 300, 3700], .1), g.stand('a4', 'runner', 'ally', [360, -250, 1400], 0)); E[3].lance = [0, 0, -190]; } if (q > 1) E.push(g.stand('w5', 'corvette', 'foe', [-380, 300, 400], Math.PI)); g.hearth = A[0]; duelAll(g, A, E.filter((x) => x.tag !== 'w3')); lines(g, q, -600, { lane: 1500, seed: 3 }); new Barrel(g, 40, 260, 6150);
       },
       open: [[O, 'All wings, the lantern is lit. Both fleets are in range of each other.'], [B, 'There are walls on the left. Flying walls. With guns on.'], [O, 'You are going between them. Stay out of the red lines and do not stop.']],
       stages: [

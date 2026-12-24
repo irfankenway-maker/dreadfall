@@ -1,5 +1,5 @@
 """Composes the score of Red Nova: a space-opera orchestra (MIDI, played by FluidSynth with the FluidR3 soundfont, MIT licence) and synthesisers (synth.py).
-Usage: python tools/music.py SOUNDFONT.sf2 [menu flight boss win lose]"""
+Usage: python tools/music.py SOUNDFONT.sf2 [menu flight boss great win lose]"""
 import os, subprocess, sys, random
 import mido, numpy as np
 from synth import Synth, SR
@@ -142,6 +142,44 @@ def boss():   # the great ships: slower footsteps, a limping bass, a choir that 
         s.drum(t0, 49, 114); s.drum(t0 + 16, 49, 80); y.boom(t0, 1.2, 150, 30, 1.8); y.rise(t0 + 28, 4, 1); run_up(s, t0 + 30, 'Cm' if k % 2 else 'G', m('Eb6')); [s.drum(t0 + 30 + i * .25, 38, 44 + i * 9) for i in range(8)]; t0 += 32
     s.render('boss', t0, True, '80k', y, ORCH, MIX)
 
+# The Great Battles: the whole orchestra and hardly a machine. A call that climbs over three bars and falls back, an answer in the major, a stalking march for the other side.
+WAR = 'E4:1.5 E4:.5 G4:1 B4:1 A4:3 G4:.5 A4:.5 C5:1.5 B4:.5 G4:1 E4:1 Gb4:4 E4:1.5 E4:.5 G4:1 B4:1 D5:2 C5:1 B4:1 A4:1 C5:1 B4:1 G4:1 B4:4'; WCH = ['Em', 'Am', 'C', 'B', 'Em', 'G', 'Am', 'B']
+ANS = 'B4:1.5 A4:.5 B4:1 D5:1 E5:3 D5:1 C5:1.5 B4:.5 A4:1 G4:1 A4:4 B4:1.5 A4:.5 B4:1 D5:1 G5:3 Gb5:1 E5:1 C5:1 A4:1 Gb5:1 G5:4'; ACH = ['G', 'C', 'Am', 'D', 'G', 'Em', 'Am', 'G']
+MARCH = 'B2:.5 B2:.5 C3:2 B2:1 E3:1.5 Eb3:.5 C3:2 B2:.5 B2:.5 C3:2 E3:1 Gb3:3 F3:1 G3:1.5 Gb3:.5 E3:2 F3:1.5 E3:.5 C3:2 B2:1 C3:1 Eb3:1 Gb3:1 B3:4'; MCH = ['Em', 'C', 'Em', 'B', 'C', 'F', 'B', 'B']
+CALM = 'E4:3 D4:1 B3:2 G4:2 Gb4:3 E4:1 D4:4 E4:2 G4:2 B4:3 A4:1 G4:2 E4:2 Gb4:4'; LCH = ['C', 'G', 'D', 'G', 'C', 'Em', 'Am', 'B']
+def under(s, ins, t, txt, chords, v, oct=0):   # a second voice below the tune, on the nearest note of the chord
+    b = 0
+    for w in txt.split():
+        p, d = w.split(':'); d = float(d); q = {N[x] for x in CH[chords[int(b // 4) % len(chords)]]}; k = next((i for i in range(3, 10) if (m(p) - i) % 12 in q), 4)
+        if d >= .5: [s.n(i, t + b, d, m(p) - k + 12 * oct, v) for i in ins]
+        b += d
+def host(s, y, t0, chords, lv, mel=None, who=(), foe=False, high=None):   # eight bars; lv 0 gathering, 1 the attack, 2 a breath, 3 every ship at once
+    for b, c in enumerate(chords):
+        t = t0 + b * 4; r = low(c); q = tri(c, m('G3')); hi = tri(c, m('G4')); u = b / 8
+        s.n('cb', t, 3.9, r - 12 if r > 38 else r, 92 + 10 * (lv == 3))
+        if lv == 2:   # held strings, harp, one far drum
+            [s.n('vln', t, 4.1, p + 12, 62) for p in q[:3]]; [s.n('vln2', t, 4.1, p, 66) for p in q[:4]]; s.n('vc', t, 4, r + 12, 78); [s.n('harp', t + i * .5, 1.4, hi[(0, 1, 2, 3, 4, 3, 2, 1)[i] % len(hi)], 66) for i in range(8)]; s.n('timp', t, 1, r, 58 + 4 * b)
+            if b >= 4: [s.n('trem', t, 4, p + 12, 36 + 7 * b) for p in q[:2]]
+            continue
+        g = (0, 3, 6)   # threes against the beat: 3 + 3 + 2
+        for i in range(8): a = i in g; s.n('vc', t + i * .5, .3, r + 12 + (0, 0, 12, 7, 0, 12, 0, 7)[i], (112 if a else 74) - 14 * (lv == 0)); s.n('vln2', t + i * .5, .28, q[(0, 1, 2, 1, 2, 1, 3, 2)[i] % len(q)], (96 if a else 62) - 14 * (lv == 0))
+        if lv == 0: [s.n('trem', t, 4, p + 12, 42 + 7 * b) for p in q[:3]]; s.n('timp', t, .6, r, 84 + 4 * b); (s.n('timp', t + 1.5, .5, r, 70 + 4 * b) if b > 3 else 0); (s.n('horn', t, 3.8, r + 24, 58 + 6 * b) if b % 2 == 0 else 0); continue
+        for x, d in ((0, .5), (1.5, .45), (3, .7)): [s.n('tbn', t + x, d, p, 98 + 8 * (lv == 3)) for p in tri(c, m('G2'))[:3]]; s.n('timp', t + x, .5, r, 100)
+        [s.n('taiko', t + x, .5, 43, v) for x, v in (((0, 104), (1.5, 84), (3, 96)) if lv == 3 else ((0, 96), (3, 76)))]; [s.drum(t + x, 38, v) for x, v in ((0, 58), (1.5, 44), (1.75, 34), (2, 50), (3, 60), (3.5, 38), (3.75, 42))]
+        if not foe: [s.n('vln', t + i * .25, .2, q[(3, 2, 3, 1, 3, 2, 3, 1)[i % 8] % len(q)] + 12, 84 if i % 6 == 0 else 52) for i in range(16)]
+        else: [s.n('vln', t + x, .3, p + 12, 92) for x in (.5, 1, 2.5) for p in q[:2]]; s.n('tbn', t, 3.8, r + 1 if b % 4 == 2 else r, 74)
+        if lv == 3: [s.n('brass', t, 3.8, p, 74) for p in q[:3]]; (fanfare(s, t + 2, c, 100) if b == 3 else 0); (s.drum(t, 49, 88) if b in (0, 4) else 0)
+    if mel: line(s, who, t0, mel, 116); under(s, ['horn'] if lv != 2 else ['vln2'], t0, mel, chords, 92 if lv != 2 else 56)
+    if high: line(s, ['vln', 'picc'], t0, high, 96, 1)
+    s.drum(t0, 49, 104 if lv in (1, 3) else 46); y.boom(t0, .8 if lv != 2 else .4, 130, 32, 1.8)
+    if lv != 2 or mel is ANS: run_up(s, t0 + 30, chords[-1], m('E6')); [s.drum(t0 + 30 + i * .25, 38, 34 + i * 8) for i in range(8)]
+def great():
+    P = ((WCH, 0, None, ()), (WCH, 1, WAR, ('horn', 'brass')), (WCH, 3, WAR, ('horn', 'tpt', 'brass')), (MCH, 1, MARCH, ('tbn', 'horn')), (ACH, 3, ANS, ('horn', 'tpt', 'brass')), (LCH, 2, CALM, ('horn',)), (ACH, 2, ANS, ('vln',)),
+         (ch(WCH, 3), 0, None, ()), (ch(MCH, 3), 1, up(MARCH, 3), ('tbn', 'horn')), (ch(WCH, 3), 3, up(WAR, 3), ('horn', 'tpt', 'brass')), (ch(ACH, 3), 3, up(ANS, 3), ('horn', 'tpt', 'brass')), (WCH, 1, WAR, ('horn', 'tbn')))
+    s = Score(148); y = Synth(148, len(P) * 32)
+    for i, (c, lv, mel, who) in enumerate(P): host(s, y, i * 32, c, lv, mel, who, 'tbn' in who and i < 11, mel if i in (4, 10) else None)
+    s.render('great', len(P) * 32, True, '88k', y, 1.1, dict(bass=0, arp=0, pad=0, lead=0, hit=.7))
+
 def win():
     s = Score(100)
     for b, c in enumerate(['G', 'A', 'D', 'D']):
@@ -156,5 +194,5 @@ def lose():
     line(s, ['horn'], 0, 'G4:2 Gb4:1 E4:1 D4:1 Db4:1 B3:2', 84); s.render('lose', 8, False)
 if __name__ == '__main__':
     pick = [a for a in sys.argv[2:] if a[0] != '-']
-    for f in (menu, flight, boss, win, lose):
+    for f in (menu, flight, boss, great, win, lose):
         if not pick or f.__name__ in pick: f()

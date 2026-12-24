@@ -95,14 +95,17 @@ const PART = { dome: { hp: 260, name: 'Shield dome' }, drum: { hp: 280, name: 'L
 export const PARTS = PART;
 
 const built = {}, v = new THREE.Vector3(), w = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
-function build(kind) {
-  if (built[kind]) return built[kind]; const r = rng(kind.length * 31 + 7), hull = new Hull(0), parts = [], noz = []; let probe = null;
+// plain: the same ship for looking at from far away, in one piece and without the small stuff
+function build(kind, plain) {
+  const key = plain ? kind + '~' : kind; if (built[key]) return built[key]; const r = rng(kind.length * 31 + 7), hull = new Hull(0), parts = [], noz = []; if (plain) hull.greeble = () => hull;
   // cut position has to be known before blocks are laid down
   hull.cut = { dreadnought: 60, frigate: 20, corvette: 6, carrier: 30, titan: 40, station: 0, hearth: 40, beacon: 10, runner: 0, hulk: 0, ...CUTS }[kind];
   const ray = (o, d) => { let best = 1e9, bn = [0, 1, 0]; for (const P of hull.solids) { let t0 = -1e9, t1 = 1e9, n = null; for (let i = 0; i < P.length; i += 4) { const a = P[i] * d[0] + P[i + 1] * d[1] + P[i + 2] * d[2], b = P[i + 3] - (P[i] * o[0] + P[i + 1] * o[1] + P[i + 2] * o[2]); if (Math.abs(a) < 1e-7) { if (b < 0) { t1 = -1e9; break; } continue; } const t = b / a; if (a < 0) { if (t > t0) { t0 = t; n = [P[i], P[i + 1], P[i + 2]]; } } else if (t < t1) t1 = t; } if (t0 < t1 && t0 > 0 && t0 < best) { best = t0; bn = n; } } return best < 1e8 ? { p: [0, 1, 2].map((i) => o[i] + d[i] * best), n: bn } : null; };
   const k = { r, on: (x, z, s) => ray([x, s * 900, z], [0, -s, 0]) || { p: [x, 0, z], n: [0, s, 0] }, part(type, p, n, rad, o = {}) { parts.push({ type, p, n: v.set(...n).normalize().toArray(), r: rad, ...o }); }, gun(type, x, z, s) { const h = k.on(x, z, s); k.part(type, h.p, [h.n[0] * .6, h.n[1], h.n[2] * .6], { light: 5, heavy: 11, flak: 4, launcher: 7, battery: 20 }[type]); }, engine(x, y, z, rad, d) { k.part('engine', [x, y, z], [0, 0, 1], rad, { d }); }, nozzle(x, y, z, rad, d) { noz.push([x, y, z, rad, d]); },
     turn(h, a, fn) { const t = new Hull(0); fn(t); const c = Math.cos(a), s = Math.sin(a), f = ([x, y, z]) => [x * c + z * s, y, -x * s + z * c]; for (const H of [0, 1]) t.t[H].forEach((T, i) => { const R = T.map(f), q = (R[0][2] + R[1][2] + R[2][2]) / 3 < h.cut ? 0 : 1; h.t[q].push(R); h.c[q].push(t.c[H][i]); }); for (const P of t.solids) { const O = new Float32Array(P.length); for (let i = 0; i < P.length; i += 4) { O[i] = P[i] * c + P[i + 2] * s; O[i + 1] = P[i + 1]; O[i + 2] = -P[i] * s + P[i + 2] * c; O[i + 3] = P[i + 3]; } h.solids.push(O); } } };
-  const info = KIND[kind](hull, k); for (const [x, y, z, rad, d] of noz) hull.raw(nozzle(rad, d).translate(x, y, z)); for (const P of hull.solids) { let mx = 0; P.r = mx; }
+  const info = KIND[kind](hull, k);
+  if (plain) { for (const p of parts) { const [x, y, z] = p.p, s = p.n[1] < 0 ? -1 : 1; if (p.type === 'heavy' || p.type === 'battery') hull.raw(box(x, y + p.r * .4 * s, z, p.r * 1.3, p.r * .9, p.r * 2.2, L)); else if (p.type === 'dome') hull.raw(colorize(new THREE.IcosahedronGeometry(p.r, 1).translate(x, y, z), L)); else if (p.type === 'engine') hull.raw(box(x, y, z + p.d * .4, p.r * 1.7, p.r * 1.7, p.d, K)); } hull.t = [hull.t[0].concat(hull.t[1]), []]; hull.c = [hull.c[0].concat(hull.c[1]), []]; return (built[key] = { ...info, kind, geo: [hull.geometry(0)], parts, noz, tris: hull.t[0].length }); }
+  for (const [x, y, z, rad, d] of noz) hull.raw(nozzle(rad, d).translate(x, y, z)); for (const P of hull.solids) { let mx = 0; P.r = mx; }
   return (built[kind] = { ...info, kind, geo: [hull.geometry(0), hull.geometry(1)], solids: hull.solids, parts, noz, tris: (hull.t[0].length + hull.t[1].length) });
 }
 export const blueprint = build;

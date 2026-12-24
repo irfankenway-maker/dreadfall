@@ -18,7 +18,7 @@ export function makeRadio({ game, box, sound }) {
     const c = { O: NAMES.O, C: NAMES.C, A: NAMES.A, H: POOLS.H, L: POOLS.L }, D = game.foes, W = game.allies.map((f) => f.name), hit = about?.T, id = game.mission?.id, ship = about?.ship || about?.cap || bigShip();
     for (const k in WING) if (W.includes(WING[k])) c[k] = WING[k]; const w = mix(W); if (w[0]) c.w = w[0]; if (w[1]) c.v = w[1];
     for (const [a, b, is] of [['E', 'F', dom], ['D', 'G', clan]]) { const F = mix(D.filter((d) => is(d) && d !== about)); if (hit && is(about)) { c[a] = sign(about); c.foe = hit.name; } else if (F[0]) { const d = F.shift(); c[a] = sign(d); c[a + 'o'] = d; } if (F[0]) { c[b] = sign(F[0]); c[b + 'o'] = F[0]; } }
-    if (ship) { c.ship = (SHIPNAME[ship.kind] || 'ship').toLowerCase(); if (ship.kind !== 'hulk') c.S = POOLS.S; } const has = (f) => hit && f(about) || D.some(f);
+    if (game.armada) { c.Y = mix(POOLS.Y); c.Z = POOLS.S; } if (ship) { c.ship = (SHIPNAME[ship.kind] || 'ship').toLowerCase(); if (ship.kind !== 'hulk') c.S = POOLS.S; } const has = (f) => hit && f(about) || D.some(f);
     if (has((d) => d.type === 'pod' || d.type === 'sentry')) c.K = POOLS.K; if (id === 'tide') { c.P = NAMES.P; c.U = NAMES.U; } if (has((d) => d.type === 'courier')) c.X = NAMES.X; if (has((d) => d.type === 'vesper')) c.M = NAMES.M; if (LATER.includes(id) || has((d) => d.type === 'rake')) c.Q = NAMES.Q; if (game.friend?.hp > 0) c.T = NAMES.T; if (about?.side) c.side = about.side; return c;
   }
   // At the start and the end of a battle the enemy may not be on the screen, but is still on the radio.
@@ -65,7 +65,7 @@ export function makeRadio({ game, box, sound }) {
     const D = game.foes, g = game, L = [], put = (t, w, wait = 0) => { if (TALK[t] && now >= (rest.get('i:' + t) || 0)) L.push([t, w, wait]); }, nd = D.filter(dom).length, nc = D.filter(clan).length, S = bigShip(), gap = S ? g.gapAt(g.p.pos, null) : 99;
     if (g.allies.length) put('idle', 5); else put('alone', 4); if (nd > 1) put('foe', 5); if (nc > 1) put('foeclan', 6); if (nd + nc === 1 && D.length < 4) put('foesolo', 4, 25);
     if (D.some((d) => d.T.site)) put('foesite', 2.5, 20); if (S && S.kind !== 'hulk') put('foeship', 4, 8); if (D.some((d) => d.type === 'courier')) put('courier', 5); if (g.friend?.hp > 0) put('escort', 5);
-    put('at_' + g.mission.place, 2.5, 45); put('ship_' + g.kind, 2, 50); if (g.p.speed > 230) put('fast', 1.6, 80); if (g.hull < g.hullMax * .45) put('hurt', 4, 35); if (g.mine > 5) put('many', 1.6, 60); if (S && gap < 14) put(S.kind === 'carrier' ? 'inside' : 'trench', 9, 30);
+    if (g.armada) put('fleet', g.mission.great ? 16 : 6); put('at_' + g.mission.place, 2.5, 45); put('ship_' + g.kind, 2, 50); if (g.p.speed > 230) put('fast', 1.6, 80); if (g.hull < g.hullMax * .45) put('hurt', 4, 35); if (g.mine > 5) put('many', 1.6, 60); if (S && gap < 14) put(S.kind === 'carrier' ? 'inside' : 'trench', 9, 30);
     if (D.some((d) => d.type === 'vesper')) put('vesper', 9); if (D.some((d) => d.type === 'rake')) put('rake', 10); if (S?.kind === 'titan') put('nightfall', 6); if (S?.kind === 'station') put('snuffer', 6);
     let k = Math.random() * L.reduce((n, x) => n + x[1], 0); for (const [t, w, wait] of L) if ((k -= w) <= 0) { const l = pick(t); if (l) { rest.set('i:' + t, now + wait); add(l, 1); } return; }
   }

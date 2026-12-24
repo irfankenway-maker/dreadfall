@@ -9,6 +9,7 @@ import { rng } from './geo.js';
 import { play } from './audio.js';
 import { buzz } from './input.js';
 import { Rise } from './gleaner.js';
+import { Armada } from './armada.js';
 
 const a = V(), b = V(), c = V(), w = V(), q1 = Q(), eu = new THREE.Euler(), FIRE = HDR(2.4, 1.1, .35), BLUE = HDR(.5, 1.1, 3), GREEN = HDR(.5, 2.4, .7);
 const SIZE = { bastion: 390, vigil: 420, crown: 860, collar: 260, cistern: 260, basket: 460, corvette: 110, frigate: 205, hulk: 240, carrier: 330, dreadnought: 560, station: 480, titan: 900 }, SCORE = { bastion: 3600, crown: 9000, collar: 1200, cistern: 2200, basket: 5200, corvette: 800, frigate: 1500, hulk: 1800, carrier: 3000, dreadnought: 4500, station: 4500, titan: 7000 }, LAST = { bastion: 4, vigil: 5, crown: 7.5, collar: 2.4, cistern: 2.8, basket: 6, corvette: 1.7, frigate: 2.6, hulk: 2.6, dreadnought: 5, carrier: 6, station: 5.5, titan: 6 };
@@ -37,10 +38,8 @@ export const STAGES = {
   fleet(m, menu) {
     this.duels = []; const r = rng((m.seed || 3) * 7 + 5), clan = m.stages.length && m.stages.every((s) => (s.foes || []).concat(s.pool || []).every((t) => TYPES[t].of === 'clan') && !(s.ships || []).some((k) => k !== 'hulk')), q = this.quality; this.hearth = this.put('hearth', 'ally', HEARTH, .12, { friend: true, far: true, sail: 0, name: 'Hearth' });
     if (menu) { const e = [this.put('dreadnought', 'foe', [-620, 90, 3150], 2.2, { far: true }), this.put('frigate', 'foe', [560, 330, 3500], 2.5, { far: true })]; const o = this.put('beacon', 'ally', [330, -160, 2380], -.7, { friend: true, far: true }); this.duel(this.hearth, e[0]); this.duel(o, e[1]); if (q) this.duel(o, e[0]); return; }
-    if (clan || m.stages.some((s) => s.goal === 'raid')) return; const big = m.stages.some((s) => (s.ships || []).some(isBig)), side = r() < .5 ? -1 : 1;   // far off to both sides the two fleets shell each other across the battlefield
-    const ours = [this.put('beacon', 'ally', [side * 2900, 260 + r() * 200, -300 - r() * 500], .1 * side, { friend: true, far: true })], theirs = [this.put('frigate', 'foe', [-side * 2950, 140 + r() * 300, -700 - r() * 500], -.15 * side, { far: true })];
-    if (q) { ours.push(this.put('runner', 'ally', [side * 2700, -260, 500], .2, { friend: true, far: true })); theirs.push(big ? this.put('corvette', 'foe', [-side * 2750, -240, 300], 0, { far: true }) : this.put('dreadnought', 'foe', [-side * 1500, 520, -4000], 2.7, { far: true })); } if (q > 1) theirs.push(this.put('frigate', 'foe', [side * 700, -380, -3900], 2.9, { far: true }));
-    for (const o of ours) for (const e of theirs) if (this.duels.length < 3 || r() < .4) this.duel(o, e);
+    if (clan || m.stages.some((s) => s.goal === 'raid')) return;   // all around the place where you fight the two fleets shell each other
+    new Armada(this, { n: 22, clouds: [2, 4, 6][q], side: r() < .5 ? -1 : 1, seed: (m.seed || 3) + 11, keep: [this.hearth], flak: 0 });
   },
   duel(A, B) { this.duels.push({ a: A, b: B, t: rnd(2), n: 0, way: Math.random() < .5 }); },
   minefield(n) { for (let i = 0; i < n; i++) this.add('mine', (d) => { for (let k = 0; k < 30; k++) { d.pos.set(sym(1500), sym(340), rnd(-1700, 1250)); if (d.pos.distanceTo(this.p.pos) > 420 && this.gapAt(d.pos, null) > 60) break; } }, { must: false }); },

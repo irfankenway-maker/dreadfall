@@ -59,7 +59,7 @@ export class Game {
   clearCaps() { for (const x of this.caps) x.dispose(); this.caps.length = 0; }
   clearAll() {
     for (const d of this.foes) if (!d.part) this.retire(d); for (const d of this.pals) this.retire(d); for (const d of this.wrecks) this.bin(d); this.foes.length = this.pals.length = this.wrecks.length = this.bullets.length = this.beams.length = this.lights.length = this.drones.length = this.holes.length = 0; for (const m of this.missiles) this.kill(m);
-    this.clearCaps(); for (const x of this.blocks) if (x.live) x.dispose(); this.blocks = this.blocks.filter((x) => !x.live); this.fx.clear(); this.salvo = null; this.beamT = 0; this.beam.k = 0; for (const f of this.crew) f.obj.visible = false; this.endGoal(); this.fall = null;
+    this.clearCaps(); for (const x of this.blocks) if (x.live) x.dispose(); this.blocks = this.blocks.filter((x) => !x.live); this.fx.clear(); this.ride = this.armada = null; this.salvo = null; this.beamT = 0; this.beam.k = 0; for (const f of this.crew) f.obj.visible = false; this.endGoal(); this.fall = null;
   }
   base(run, threat = 0) {
     this.run = run || null; const M = this.M = mods(this.run, LENT[this.kind] ? save.ship : this.kind), D = this.D = harder(mode.free ? LEVELS.free : LEVELS[settings.level] || LEVELS.normal, threat); M.wing *= D.wing; this.clearAll(); const p = this.p; p.sx = p.sy = p.bank = p.hid = 0; p.speed = 172; this.C = this.gunType || CANNONS.pulse;
@@ -82,7 +82,7 @@ export class Game {
     this.t += dt; this.beams.length = 0; this.land?.update(dt, this.p); for (const x of this.blocks) x.update(dt, this); if (this.mode === 'menu') return this.menuFly(dt);
     if (this.slowT > 0) { this.slowT -= dt; this.slow = this.slowT > 0 ? .3 : 1; }
     const real = dt; if (this.freeze > 0) { this.freeze -= dt; dt = 0; } else dt *= this.slow; this.dt = dt;   // a beat of stillness on each kill
-    if (dt > 0) { if (!this.dead) this.fly(dt); this.moveCaps(dt); this.arms(dt); this.skill(dt); this.stepGoal(dt); this.ai(dt); this.turrets(dt); this.wing(dt); this.backdrop(dt); this.stepLances(dt); this.stepBurn(dt); this.stepCable(dt); this.stepStorm(dt); this.moveShots(dt); this.moveWrecks(dt); }
+    if (dt > 0) { if (!this.dead) this.fly(dt); this.moveCaps(dt); if (!this.ride) this.arms(dt); this.skill(dt); this.stepGoal(dt); this.ai(dt); this.turrets(dt); this.wing(dt); this.backdrop(dt); this.stepLances(dt); this.stepBurn(dt); this.stepCable(dt); this.stepStorm(dt); this.moveShots(dt); this.moveWrecks(dt); }
     this.rules(dt, real); this.shake = Math.max(0, this.shake - real * 1.6); this.flash = Math.max(0, this.flash - real * 2.2); this.placeCam(real);
   }
   menuFly(dt) {
@@ -111,7 +111,7 @@ export class Game {
   // One-thumb flying: sideways turns, up and down climbs and dives (hold it to loop), and the ship rights itself.
   // p.q is the frame you steer in. The bank you see is added on top of it.
   fly(dt) {
-    const p = this.p, end = this.result === 'win', turn = this.J.turn * this.M.turn; p.sx = damp(p.sx, end ? 0 : input.x, 10, dt); p.sy = damp(p.sy, end ? 0 : input.y, 10, dt); const load = Math.min(1, Math.hypot(p.sx, p.sy)), rate = turn * this.bite() * (1 - (this.zoom || 0) * .36), grab = this.grab;
+    const p = this.p, end = this.result === 'win', turn = this.J.turn * this.M.turn; if (this.ride?.carry(dt, this)) { this.derive(); return this.pose(dt, 0); } p.sx = damp(p.sx, end ? 0 : input.x, 10, dt); p.sy = damp(p.sy, end ? 0 : input.y, 10, dt); const load = Math.min(1, Math.hypot(p.sx, p.sy)), rate = turn * this.bite() * (1 - (this.zoom || 0) * .36), grab = this.grab;
     let pitch = p.sy * FLIGHT.pitch * rate, yaw = -p.sx * FLIGHT.yaw * rate; if (settings.help && this.away) { a.copy(this.away).applyQuaternion(q1.copy(p.q).invert()); if (pitch * a.y < 0) pitch *= 1 - grab * .85; if (-yaw * a.x < 0) yaw *= 1 - grab * .85; }
     const t = this.target;   // slight aim help: with the stick nearly still, the nose drifts slowly towards the circle
     if (t && !end && load < .45 && t.dist < 1100 && t.ang < .3 && this.offLead(t) < .14) { this.leadOf(t, c).sub(p.pos).normalize().applyQuaternion(q1.copy(p.q).invert()); const k = 1 - load / .45; yaw += clamp(-c.x * 2, -.14, .14) * k; pitch += clamp(c.y * 2, -.14, .14) * k; }
@@ -139,7 +139,7 @@ export class Game {
   // ---------------------------------------------------------------- damage to you
   patch(k) { if (!this.dead) this.hull = Math.min(this.hullMax, this.hull + this.hullMax * k); }
   hurt(x, crash, from) {
-    const p = this.p; if (this.dead || this.result === 'win' || crash && this.sinceHit < .5 && x < 900) return; const M = this.M, ram = this.skillOn > 0 && this.J.skill === 'ram';
+    const p = this.p; if (this.dead || this.ride || this.result === 'win' || crash && this.sinceHit < .5 && x < 900) return; const M = this.M, ram = this.skillOn > 0 && this.J.skill === 'ram';
     if (!crash) { if (ram && (!from || c.subVectors(from, p.pos).dot(p.fwd) > 0)) { this.fx.hit(p.pos, BLUE, 1); play('shield'); return; } x *= (1 + this.level * .05) * this.D.hurt * M.tough * (this.G?.soft || 1); if (this.G?.goal === 'ship' && this.G.ships.every((s) => s.dying || s.dead)) x *= .15;   // the fight is won: stray shots may not take it back
       if (M.react && this.sinceHit > 1 && this.t > this.reactT) { this.reactT = this.t + 12; this.sinceHit = 0; this.onEvent('note', 'The armour held'); play('shield'); return; } if (M.drift && this.drift > .5) x *= .7; if (M.skim && this.skim > .3) x *= .65; }
     const free = this.D.free; this.sinceHit = 0; let y = x; if (this.sh > 0 && x < 900) { const s = Math.min(this.sh, x); this.sh -= s; y = (x - s) * .8; this.shHit = .3; if (from) this.shAt = a.subVectors(from, p.pos).normalize().clone(); play('shield'); buzz(18); if (this.sh <= 0) { this.sh = 0; this.onEvent('note', 'Shield down'); play('break'); if (M.nova) { this.fx.ion(p.pos, 2.4); for (const d of this.foes) if (!d.part && d.dist < 420) d.jam = 4; } } }
