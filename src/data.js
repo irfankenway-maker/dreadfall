@@ -120,6 +120,7 @@ export const PARTS = {
   siege: { slot: 'eye', name: 'Siege computer', from: 'a frigate', up: { ripper: .28 }, down: { lock: .12 } },
   // prototypes: nothing given up for what they do. Only the higher threats have them.
   // One from each Great Battle, and from nowhere else.
+  sunspark: { slot: 'core', name: 'Sunspark', from: 'the Sunmill', rare: true, great: true, up: { gun: .13, cool: .15, crack: .15 }, down: {} },
   vigillamp: { slot: 'shield', name: 'Vigil lamp', from: 'the Siege of Ovandis', rare: true, great: true, up: { shield: .2, regen: .2, medic: .01 }, down: {} },
   comet: { slot: 'engine', name: 'Comet drive', from: 'threat 3 and higher', rare: true, proto: true, up: { push: .3, top: .08, turn: .04 }, down: {}, col: '#ffe08a' },
   razor: { slot: 'wings', name: 'Razor wings', from: 'threat 3 and higher', rare: true, proto: true, up: { turn: .11, slide: .25, reach: .08 }, down: {} },

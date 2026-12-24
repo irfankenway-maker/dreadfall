@@ -212,7 +212,7 @@ $('runHangar').onclick = () => { audio.play('tap'); openHangar('run'); };
 let sure = 0; $('runQuit').onclick = () => { if (performance.now() > sure) { sure = performance.now() + 3000; $('runQuit').textContent = 'Tap again to give up'; setTimeout(() => ($('runQuit').textContent = 'Give up this run'), 3000); return; } sure = 0; $('runQuit').textContent = 'Give up this run'; save.run = null; persist(); openRun(); };
 
 // ---------------------------------------------------------------- the Great Battles page
-const gOpen = (id) => (mode.free || !save.rank[id] ? 0 : Math.min(THREATS, (save.threat?.[id] || 0) + 1)), gRun = (id = GREAT[front].id) => (save.great?.id === id ? save.great : null);
+const gOpen = (id) => (mode.free || !save.rank[id] ? 0 : Math.min(THREATS, (save.threat?.[id] || 0) + 1)), gRun = (id = GREAT[front].id) => (save.great?.id === id ? save.great : save.held?.[id] || null);   // a battle left half way waits in save.held while another is fought
 async function openGreat(i = front) {
   const same = state === 'great'; war = false; gb = null; front = i; const G = GREAT[i], r = gRun(), m = act(G.id, r?.act || 0); if (!same || true) await cover(() => { game.loadPlace(m); game.menu(save.ship, save.weapon); setState('great'); }, m); audio.music('menu'); audio.prepare(); gThreat = r ? r.threat || 0 : Math.min(gThreat, gOpen(G.id)); paintGreat();
 }
@@ -228,8 +228,8 @@ $('toGreat').onclick = () => { audio.startAudio(); audio.play('tap'); immerse();
 $('fronts').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; audio.play('tap'); openGreat(+b.dataset.i); };
 $('gTh').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; gThreat = +b.dataset.n; audio.play('tap'); paintGreat(); if (pad.on) $('gTh').querySelector('.sel').focus(); };
 $('gHangar').onclick = () => { audio.play('tap'); openHangar('great'); };
-$('gNew').onclick = () => { audio.play('tap'); save.great = null; persist(); openGreat(); };
-$('gGo').onclick = () => { audio.startAudio(); const G = GREAT[front]; gb = gRun(); if (!gb) { gb = save.great = { id: G.id, great: true, act: 0, threat: gThreat, boons: {}, hull: 1, lives: save.shop.life || 0, score: 0, kills: 0, falls: 0, rolls: 2, draft: null }; persist(); } if (gb.draft) { audio.play('tap'); openCheckpoint(); } else takeOff(); };
+$('gNew').onclick = () => { audio.play('tap'); const id = GREAT[front].id; if (save.great?.id === id) save.great = null; if (save.held) delete save.held[id]; persist(); openGreat(); };
+$('gGo').onclick = () => { audio.startAudio(); const G = GREAT[front]; gb = gRun(); if (save.great && save.great !== gb) (save.held ||= {})[save.great.id] = save.great; if (gb) { if (save.held) delete save.held[G.id]; save.great = gb; persist(); } else { gb = save.great = { id: G.id, great: true, act: 0, threat: gThreat, boons: {}, hull: 1, lives: save.shop.life || 0, score: 0, kills: 0, falls: 0, rolls: 2, draft: null }; persist(); } if (gb.draft) { audio.play('tap'); openCheckpoint(); } else takeOff(); };
 // Between two acts: the battle is saved, the ship is patched, and you choose one upgrade.
 function openCheckpoint() { const G = greatBy(gb.id); setState('draft'); $('reroll').hidden = false; $('draftT').textContent = `Act ${gb.act + 1} of ${G.acts.length}: ${G.acts[gb.act].title}`; paintDraft(gb); }
 function checkpoint(n) { gb.act = n; gb.score = game.score + (gb.score || 0); gb.kills = (gb.kills || 0) + game.kills; gb.hull = Math.max(.6, Math.min(1, game.hull / game.hullMax + .35)); gb.draft = draw(gb.boons, 3, [], n === greatBy(gb.id).acts.length - 1); persist(); openCheckpoint(); }
@@ -342,7 +342,7 @@ $('orders').onpointerdown = (e) => { e.preventDefault(); const b = e.target.clos
 addEventListener('keydown', (e) => { const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (i >= 0 && state === 'play') give(ORDERS[i].id); });
 let hush2 = 0;   // while a banner is up, small notes keep quiet
 function say(text, cls = '', t = 1.6) { if (performance.now() < hush2) return; const s = $('say'); s.className = ''; void s.offsetWidth; s.textContent = text; s.className = `on ${cls}`; sayT = t; }
-function banner(small, big, cls = '') { const b = $('banner'); b.className = ''; void b.offsetWidth; b.firstChild.textContent = small; b.lastChild.textContent = big; b.className = `on ${cls}`; hush2 = performance.now() + 2200; $('say').className = ''; }
+function banner(small, big, cls = '') { const b = $('banner'); b.className = ''; void b.offsetWidth; b.firstChild.textContent = small; b.lastChild.textContent = big; b.style.setProperty('--fit', Math.min(1, 25 / big.length).toFixed(2)); b.className = `on ${cls}`; hush2 = performance.now() + 2200; $('say').className = ''; }
 const SHIPWORD = (s) => ({ dreadnought: 'Dreadnought', frigate: 'Frigate', corvette: 'Corvette', carrier: 'Carrier', titan: 'Nightfall', station: 'The Snuffer', hulk: 'Raider hulk' })[s?.kind] || '';
 game.onEvent = (k, d, now) => {
   if (k === 'radio') radio.push(d, now);

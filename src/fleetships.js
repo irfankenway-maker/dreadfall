@@ -7,8 +7,22 @@ const oct = (z, w, h, y = 0, x = 0, k = .45) => ({ z, p: [[x - w * k, y + h], [x
 // one piece of a ring that stands across the ship, between two angles
 const arc = (z, r0, r1, a0, a1, y = 0) => { const q = (r, t) => [Math.cos(t) * r, y + Math.sin(t) * r]; return { z, p: [q(r1, a1), q(r1, a0), q(r0, a0), q(r0, a1)] }; };
 
-export const CUTS = { bastion: 0, vigil: 0, crown: -60 };
+export const CUTS = { collar: 0, cistern: 0, bastion: 0, vigil: 0, crown: -60 };
+const hoopOf = (b, z0, z1, r0, r1, n, C) => { for (let i = 0; i < n; i++) b.block(arc(z0, r0, r1, i / n * Math.PI * 2, (i + 1) / n * Math.PI * 2), arc(z1, r0, r1, i / n * Math.PI * 2, (i + 1) / n * Math.PI * 2), C[i % C.length]); };
 export const MORE = {
+  // A collar that holds the stream of star fire on its way to the mill: a hoop with claws, and two generators on top and bottom.
+  collar(b, k) {
+    hoopOf(b, -26, 26, 150, 178, 16, [D1, D2]); hoopOf(b, -44, -26, 158, 170, 16, [DK]); hoopOf(b, 26, 44, 158, 170, 16, [DK]); for (let i = 0; i < 6; i++) { const t = i / 6 * Math.PI * 2 + .52, x = Math.cos(t), y = Math.sin(t); for (const s of [1, -1]) b.block(oct(s * 30, 11, 11, y * 166, x * 166), oct(s * 104, 3, 3, y * 128, x * 128), D3); }
+    for (const s of [1, -1]) { b.block(trap(-40, 30, 226, 40, 174), trap(40, 30, 226, 40, 174), D2).block(trap(-40, 40, -174, 30, -226), trap(40, 40, -174, 30, -226), D2).block(rect(-70, 26, -30, 30, s * 206), rect(70, 26, -30, 30, s * 206), D1).block(rect(-14, 34, -8, 8, s * 250), rect(60, 26, -5, 5, s * 262), D3); k.part('light', [s * 206, 30, 0], [0, 1, 0], 5); k.part('light', [s * 206, -30, 0], [0, -1, 0], 5); b.raw(merge([box(s * 206, 0, -70.6, 30, 10, .8, RED)])); }
+    k.part('node', [0, 226, 0], [0, 1, 0], 15); k.part('node', [0, -226, 0], [0, -1, 0], 15); return { name: 'Stream collar', r: 280, cut: 0, side: 'foe' };
+  },
+  // A tanker for star fire: three round tanks in a cradle of ribs, with a tug's engines at the end. 420 long.
+  cistern(b, k) {
+    const ball = (z, r, c) => { const S = [[-1, .1], [-.8, .6], [-.38, .93], [.38, .93], [.8, .6], [1, .1]]; for (let i = 0; i < 5; i++) b.block(oct(z + S[i][0] * r, S[i][1] * r, S[i][1] * r), oct(z + S[i + 1][0] * r, S[i + 1][1] * r, S[i + 1][1] * r), c); }; ball(-120, 46, '#e0a24a'); ball(-10, 54, '#eab45c'); ball(104, 46, '#e0a24a');
+    for (const s of [1, -1]) { b.block(trap(-180, 6, 8, 6, -8, s * 58), trap(160, 9, 12, 9, -12, s * 66), D2).block(trap(-206, 3, 4, 3, -4, s * 30), trap(-180, 6, 8, 6, -8, s * 58), D1); for (const z of [-66, 46]) b.block(oct(z - 7, 7, 58, 0, s * 60), oct(z + 7, 7, 58, 0, s * 60), D3).block(rect(z - 7, 58, s > 0 ? 54 : -64, s > 0 ? 64 : -54), rect(z + 7, 58, s > 0 ? 54 : -64, s > 0 ? 64 : -54), D3); }
+    b.block(oct(150, 40, 34), oct(172, 58, 50), D1).block(oct(172, 58, 50), oct(204, 48, 40), D2).block(oct(-214, 14, 12), oct(-172, 26, 22), D1).block(trap(150, 10, 82, 22, 44), trap(196, 12, 74, 22, 44), D2); for (const s of [1, -1]) { k.engine(s * 30, 0, 205, 17, 20); b.greeble([s * 40, 50, 174], [s * 34, 40, 202], [s * 50, -10, 202], [s * 58, -10, 174], 14, 4, HX, k.r, [s, .5, 0]); k.part('light', [s * 70, 12, -60], [s, .3, 0], 5); k.part('light', [s * 72, 12, 80], [s, .3, 0], 5); k.part('flak', [s * 66, -12, 20], [s, -.3, 0], 4); }
+    k.part('bridge', [0, 84, 172], [0, .2, -1], 8, { w: 16, h: 6 }); k.part('reactor', [0, -56, -10], [0, -1, 0], 16); return { name: 'Cistern', r: 230, cut: 0, side: 'foe', lantern: [0, 0, -10, 57] };
+  },
   // A wall that flies: tall as a cliff, narrow as a blade, its sides stepped with gun galleries. 660 long.
   bastion(b, k) {
     b.block(trap(-250, 14, 96, 18, -84), trap(-60, 26, 128, 34, -112), D1).block(trap(-60, 26, 128, 34, -112), trap(150, 30, 118, 36, -108), D1).block(trap(150, 30, 118, 36, -108), trap(286, 20, 84, 24, -74), D2);

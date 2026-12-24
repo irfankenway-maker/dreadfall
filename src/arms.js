@@ -33,7 +33,7 @@ export const ARMS = {
       if (can) { this.lock = Math.min(1, this.lock + dt / (STD.lock * this.D.lock) * M.lock * this.J.lock); this.tk -= dt; if (this.lock < 1 && this.tk <= 0) { this.tk = .13; play('tick'); } if (this.lock >= 1 && was < 1) { this.locked = true; play('lock'); buzz(18); } } else { this.lock = Math.max(0, this.lock - dt * 2.2); if (this.lock < .6) this.locked = false; }
     }
     this.lasers(dt, t); this.special(dt, t); const quick = STD.reload * M.load * (this.order === 'form' ? .7 : 1), full = () => this.rails.filter((x) => x >= 1).length; this.rails.forEach((r, i) => { if (r < 1 && this.msl > full()) this.rails[i] = Math.min(1, r + dt / quick); });
-    if (input.missile) { input.missile = false; const i = this.rails.findIndex((r) => r >= 1); if (!this.locked) this.onEvent('nolock', t && !this.inRange ? 'Too far to lock' : 'Not locked yet'); else if (i < 0) this.onEvent('nolock', this.msl ? 'Reloading' : 'No seekers left'); else { this.rails[i] = 0; if (!this.D.free) this.msl--; this.launch('me', t, this.from(i % 2 ? 3 : -3, -1.4, -1), p.vel, STD); buzz(35); } }
+    if (input.missile && this.G?.goal === 'shot' && this.sunshot()) input.missile = false; if (input.missile) { input.missile = false; const i = this.rails.findIndex((r) => r >= 1); if (!this.locked) this.onEvent('nolock', t && !this.inRange ? 'Too far to lock' : 'Not locked yet'); else if (i < 0) this.onEvent('nolock', this.msl ? 'Reloading' : 'No seekers left'); else { this.rails[i] = 0; if (!this.D.free) this.msl--; this.launch('me', t, this.from(i % 2 ? 3 : -3, -1.4, -1), p.vel, STD); buzz(35); } }
   },
   from(x, y, z) { return b.set(x, y, z).applyMatrix4(this.ship.matrixWorld); },
 

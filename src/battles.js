@@ -1,6 +1,10 @@
 // The Great Battles: long fights in several acts, open from the start. Every act is a small mission with its own scene, and a checkpoint stands between two acts.
 // Coordinates: you fly towards -z, x is to the right, y is up. Ships are put on the stage by `scene(g, q)`, q = picture quality 0..2.
-const O = 'Sorrel', J = 'Moth', B = 'Kettle', R = 'Vane', LV = 'Long Vigil', DC = 'Dominion Control', NJ = 'Nightjar', T9 = 'Cutter Nine';
+import { course, width, FIRE_Y } from './land.js';
+import { Works, Spout, Stream, Pin, PINS, slider } from './mill.js';
+import { V } from './math.js';
+import { Euler } from 'three';
+const O = 'Sorrel', J = 'Moth', B = 'Kettle', R = 'Vane', LV = 'Long Vigil', DC = 'Dominion Control', NJ = 'Nightjar', T9 = 'Cutter Nine', OV = 'Overseer';
 const DOM = ['halo', 'thorn', 'halo', 'manta'], HARD = ['thorn', 'warden', 'halo', 'manta', 'thorn'];
 const duelAll = (g, A, E) => { for (const a of A) for (const e of E) g.duel(a, e); };
 // Far lines of both fleets, for the size of it all. They shoot, but nobody can reach them.
@@ -55,13 +59,77 @@ const SIEGE = {
       stages: [
         { goal: 'parts', on: ['crown'], type: ['dome'], text: 'Destroy the domes on the ring', lances: { every: 9 }, pool: DOM, want: 3 },
         { goal: 'gates', on: 'crown', text: 'Fly through the crown', list: [[-160, 120, -1250, 100], [0, 118, -760, 90], [0, 128, -470, 70], [0, 250, -170, 80], [0, 380, 160, 100]], lances: null, pool: ['warden', 'thorn'], want: 2, run(g) { const S = g.tagged('crown'); S.up = false; g.phase(S); }, say: [[R, 'Her guns cannot turn inwards. The safest place out here is inside the crown.'], [J, 'That is the worst sentence I have ever heard. Let us do it!']] },
-        { goal: 'ship', foes: HARD, lances: { every: 10 }, text: 'Bring down the Iron Coronal', core: [[O, 'Her reactor is open, right in the middle of the ring. End this.']], say: [[LV, 'All ships, all guns, on the Coronal. Follow Spark!']] },
+        { goal: 'ship', foes: HARD, mend: .4, lances: { every: 10 }, text: 'Bring down the Iron Coronal', core: [[O, 'Her reactor is open, right in the middle of the ring. End this.']], say: [[LV, 'All ships, all guns, on the Coronal. Follow Spark!']] },
       ],
       win: [[O, 'The crown is broken. Ovandis is free. Light every lantern we have.'], [J, 'All of them?'], [O, 'All of them, Moth.']] },
   ],
 };
 
-export const GREAT = [SIEGE];
+// ---- the Sunmill
+const TILT = new Euler();
+// Which way the gorge runs at z, and a spot in it: s to the side, y up.
+const yawAt = (z) => Math.atan2(course(z + 20) - course(z - 20), 40), spot = (z, s = 0, y = 0) => [course(z) + s, y, z], GAP = 60;
+// The gates, fire spouts, beams and watch guns along a piece of the gorge. [z, 'leaves' | 'shelves' | 'yoke' | 'fire' | 'gun', ...]
+const furnishGorge = (g, q, list) => { g.sluices = []; for (const [z, what, s = 0, o = {}] of list) { if (what === 'yoke') { if (q) new Works(g, 'yoke', V(...spot(z, 0, -40)), { yaw: yawAt(z) }); } else if (what === 'fire') new Spout(g, course(z) + s, FIRE_Y, z, { ph: o.ph || 0, high: o.high || 300 }); else if (what === 'gun') { const x = course(z) + s * (width(z) + 46), y = g.land.h(x, z - g.land.z0); new Works(g, 'stack', V(x, y - 30, z), { yaw: yawAt(z) }); g.add('sentry', (d) => d.pos.set(x, y + 178, z), { must: false }); } else g.sluices.push(Object.assign(slider(g, what, V(...spot(z)), yawAt(z), { ph: s, ...o }), { z })); } };
+const through = (g, z, r = GAP) => { const S = g.sluices.find((x) => Math.abs(x.z - z) < 5); return [...spot(z), r, S]; };
+const UPPER = [[5500, 'yoke'], [5000, 'leaves', 0, { speed: .7, far: 50 }], [4720, 'gun', 1], [4560, 'gun', -1], [4620, 'fire', -55], [4470, 'fire', 60, { ph: 1.7 }], [4250, 'leaves', 2, { speed: .85 }], [3980, 'yoke'], [3780, 'gun', -1], [3320, 'gun', 1], [3690, 'fire', 0, { ph: .6 }], [3560, 'fire', -70, { ph: 1.6 }], [3440, 'fire', 70, { ph: 2.6 }], [3180, 'shelves', 1, { speed: .8, far: 34 }], [2900, 'yoke'], [2640, 'gun', 1], [2250, 'gun', -1], [1900, 'gun', 1], [2420, 'leaves', 3, { speed: 1 }], [2160, 'fire', -40, { ph: .4 }], [2010, 'fire', 50, { ph: 1.5 }], [1760, 'shelves', 0, { speed: 1, far: 34 }]];
+const LOWER = [[-60, 'yoke'], [-420, 'leaves', 1, { speed: 1 }], [-650, 'gun', -1], [-1080, 'gun', 1], [-820, 'fire', 40, { ph: .3 }], [-960, 'fire', -50, { ph: 1.3 }], [-1100, 'fire', 0, { ph: 2.3 }], [-1360, 'shelves', 2, { speed: 1.1, far: 36 }], [-1620, 'gun', 1], [-2300, 'gun', -1], [-1900, 'leaves', 0, { speed: 1.1 }], [-2120, 'leaves', 2.8, { speed: 1.1 }], [-2400, 'fire', -60, { ph: .9 }], [-2520, 'fire', 60, { ph: 2.4 }], [-2780, 'shelves', 0, { speed: 1.2, far: 38 }], [-3000, 'gun', -1], [-3420, 'gun', 1], [-3260, 'leaves', 1, { speed: 1.25 }], [-3480, 'yoke'], [-3700, 'fire', 0, { ph: 1 }]];
+const BACK = [[-3500, 'yoke'], [-3100, 'leaves', 0, { speed: .9, far: 34 }], [-2650, 'fire', -60, { ph: .2 }], [-2480, 'fire', 60, { ph: 1.6 }], [-2100, 'shelves', 1, { speed: .9, far: 32 }], [-1500, 'leaves', 2, { speed: 1 }], [-1050, 'fire', 0, { ph: .8 }], [-900, 'fire', -70, { ph: 2 }], [-460, 'shelves', 0, { speed: 1, far: 32 }], [1720, 'leaves', 1, { speed: 1 }], [2160, 'fire', 50, { ph: .5 }], [2300, 'fire', -50, { ph: 1.9 }], [2700, 'leaves', 2.4, { speed: 1.1 }], [3240, 'shelves', 1, { speed: 1.1, far: 34 }], [3560, 'yoke'], [3760, 'fire', 0, { ph: 1 }], [4240, 'leaves', 0, { speed: 1.2 }], [4640, 'yoke']];
+const FALLS = [[0, -118, -1320], [-10, -40, -1560], [-120, 420, -2100], [-620, 1700, -3500], [-1700, 4200, -6400]];
+// The wheel breaks what stands in its way.
+const crush = (g) => { const W = g.roller; for (const S of g.sluices) if (!S.broken && (W.pos.z - S.home.z) * W.way > -300) { S.broken = S.ghost = true; S.g.visible = false; for (let i = 0; i < 4; i++) g.fx.boom(V(S.pos.x + (i - 1.5) * 90, -40 + i * 30, S.pos.z), 2.2); } };
+
+const MILL = {
+  id: 'mill', name: 'The Sunmill', where: 'The broken moon Karrow', col: ['#5a2f9a', '#ff9a3c', '#ffe2a0'], long: 'About 11 minutes', gift: 'sunspark', seed: 43, place: 'moons',
+  brief: 'The Dominion is milking a star. A river of its fire runs down to the moon Karrow, through a gorge, and into a wheel taller than any ship. Every lamp in their fleet burns with it. Somebody should stop that wheel.',
+  acts: [
+    { title: 'The burning river', sky: 'dusk', arena: 2800, roof: 950, rocks: .35, keep: [[-620, 260, -900, 420], [60, 0, 60, 420], [600, -260, 1050, 420], [-1050, 580, -1800, 300], [-280, 130, -420, 260], [330, -130, 550, 260], [900, -600, 1750, 300]], start: [760, 240, 1750, .3, -.06], time: 380, level: .6,
+      scene(g, q) { const R = (g.river = new Stream(g, [[-3600, 2300, -6400], [-1500, 900, -2700], [-620, 260, -900], [60, 0, 60], [600, -260, 1050], [1250, -1000, 2500], [1700, -3200, 4600]], 62)); [[-620, 260, -900], [60, 0, 60], [600, -260, 1050]].forEach((p, i) => { const t = R.way(V(...p)); g.stand('c' + i, 'collar', 'foe', p, Math.atan2(-t.x, -t.z), { pitch: Math.asin(t.y), crew: true, bare: true }); }); const [l, e] = lines(g, q, 0); g.hearth = l[0]; },
+      open: [[O, 'There it is. A river of fire, a thousand miles long, and all of it stolen.'], [J, 'They put a tap on a star?'], [O, 'A tap, a pipe and a mill at the end. We start with the pipe.']],
+      stages: [
+        { goal: 'air', text: 'Clear the patrol', foes: ['halo', 'thorn', 'halo', 'halo', 'thorn', 'manta'] },
+        { goal: 'parts', on: ['c0', 'c1', 'c2'], type: ['node'], text: 'Break the generators', pool: DOM, want: 2, tick(g, dt, G) { const n = G.list.filter((P) => P.dead).length; if (n !== G.was) { G.was = n; g.river.wild = n * 9; if (n === 3) g.onEvent('radio', [[OV, 'Who is shaking my river? I have a wheel to feed.'], [B, 'She sounds like my grandmother.']]); } }, say: [[O, 'Three collars hold the stream in line, and they feed the shield over the moon. Break the generators, top and bottom.'], [R, 'Do not touch the stream. It is still a star.']] },
+        { goal: 'ship', ships: ['frigate'], foes: ['halo', 'halo', 'thorn'], mend: .35, text: 'Destroy the guard ship', say: [[OV, 'Guard ship, somebody is breaking my collars. Go and be a guard.']] },
+      ],
+      win: [[O, 'The shield over the gorge is down. Follow the fire, Spark. All the way to the wheel.']] },
+    { title: 'Down the race', sky: 'dusk', place: 'open', rocks: 0, land: 'flume', arena: 7600, roof: 120, floor: 30, crowd: 0, start: [0, 250, 6500, 0, -.1], time: 330, level: .9,
+      scene(g, q) { furnishGorge(g, q, [...UPPER, ...LOWER]); const W = (g.little = new Works(g, 'wheel', V(course(700), 62, 700), { scale: .42, turn: .5 })); W.tag = 'little'; new Works(g, 'frame', V(course(700), 62, 700), { scale: .42 }); new Pin(g, W, PINS[0]); new Stream(g, FALLS.map(([x, y, z]) => [x, y, z - 5300]), 60); },
+      open: [[O, 'Down you go. Stay under the rim, their big guns cannot see you there.'], [B, 'Fire below, rock on both sides, doors that move. Lovely spot.'], [J, 'Bet I can touch the wall. No? No. Understood.']],
+      stages: [
+        { goal: 'gates', text: 'Follow the fire down the gorge', list: (g) => [[...spot(5650, 0, 90), 100], through(g, 5000), [...spot(4560, 0, 30), 80], through(g, 4250), [...spot(3800, 0, 10), 80], [...spot(3500, 10, 60), 80], through(g, 3180), [...spot(2800, 0, 10), 80], through(g, 2420), [...spot(2080, 0, 60), 80], through(g, 1760), [...spot(1380, 0, 60), 100]], pool: ['halo', 'halo', 'thorn'], on_(g, i) { if (i === 3) { g.G.want = 3; g.G.gap = 5; g.onEvent('radio', [[R, 'Fighters are dropping in behind you.'], [OV, 'No visitors in the race while the wheel is turning!']]); } } },
+        { goal: 'shot', of: 'little', run(g) { g.roof = 420; }, text: 'Shoot the pin', pool: ['halo', 'halo'], want: 1, gap: 14, say: [[O, 'A small wheel. Good, you can practise. A bright pin holds it to its frame, up high, behind the sails.'], [O, 'Your seekers are loaded with sunshot. Line up, wait until the ring turns green, and fire.']], pinned(g, k, W) { W.w *= 2.4; W.tick = (dt, g, s) => { s.fall = (s.fall || 0) + dt; s.pos.y -= dt * s.fall * 60; s.ang += dt * s.fall * .6; if (s.fall > 1 && !s.off) { s.off = true; for (let i = 0; i < 5; i++) g.fx.boom(V(s.pos.x + (i - 2) * 70, FIRE_Y + 20, s.pos.z + 30), 2.6); } if (s.pos.y < -420) { s.ghost = true; s.g.visible = false; } }; } },
+        { goal: 'gates', text: 'Fly on to the great wheel', run(g) { g.roof = 120; }, list: (g) => [[...spot(60, 0, 60), 100], through(g, -420), [...spot(-900, 0, 30), 80], through(g, -1360), through(g, -1900), through(g, -2120), [...spot(-2460, 0, 60), 80], through(g, -2780), through(g, -3260), [...spot(-3720, 0, 90), 80], [...spot(-4180, 0, 100), 110]], pool: ['thorn', 'halo', 'thorn'], want: 3, gap: 6, say: [[OV, 'You broke my little one! It was the first wheel I ever built!'], [J, 'She built it. Now I feel bad.'], [R, 'Feel bad later. Doors ahead.']] },
+      ],
+      win: [[B, 'I can see the wheel. I can see it, and I am still a mile away.']] },
+    { title: 'The great wheel', sky: 'dusk', place: 'open', rocks: 0, land: 'flume', shift: 5300, arena: 1900, roof: 1000, floor: 60, crowd: 0, start: [0, 120, 1850, 0, .06], time: 360, level: 1.1,
+      scene(g, q) { const W = (g.wheel = new Works(g, 'wheel', V(0, 300, 0), { turn: .3 })); W.lampAt = q ? [[0, 440, 60, 420, .55], [440, 0, 60, 420, .55], [-440, 0, 60, 420, .55], [0, -440, 60, 420, .55]] : null; new Works(g, 'frame', V(0, 300, 0)); for (const t of PINS) new Pin(g, W, t); new Stream(g, FALLS, 60); g.towers = [[-.75, 1], [.75, 1], [-2.1, 1], [2.1, 1]].map(([t]) => { const x = Math.sin(t) * 1150, z = Math.cos(t) * 1150, y = g.land.h(x, z - g.land.z0); new Works(g, 'stack', V(x, y - 40, z), { yaw: t }); return [x, y + 168, z]; }); },
+      open: [[J, 'That is not a wheel. That is a building that goes round.'], [OV, 'Forty years I have kept her turning. Forty! Mind the paint.'], [O, 'Watch guns on the rim, Spark. Clear them first, then we talk about the wheel.']],
+      stages: [
+        { goal: 'air', foes: ['thorn', 'halo', 'warden', 'halo'], text: 'Clear the guns round the wheel', run(g) { for (const s of g.towers) g.add('sentry', (d) => d.pos.set(...s), { must: true }); } },
+        { goal: 'shot', text: 'Shoot the three pins', pool: ['halo', 'thorn', 'halo'], want: 2, gap: 9, say: [[O, 'Three pins hold her to the frame: one on top, two below. Same as before. Wait for green, then fire.'], [B, 'She turns faster every time one goes. Just so you know. No pressure.']], pinned(g, k, W) { if (k === 1) g.onEvent('radio', [[OV, 'That was a load-bearing pin! Do you know how long that took me?'], [O, 'One. Two to go.']]); if (k === 2) g.onEvent('radio', [[J, 'She is wobbling! Is she meant to wobble?'], [OV, 'She is NOT meant to wobble!']]); W.tick = (dt, g, s) => { s.base.setFromEuler(TILT.set(Math.sin(s.t * 2.1) * .012 * k, Math.sin(s.t * 1.6) * .02 * k, 0)); }; } },
+      ],
+      win: [[OV, 'No. No, no, no. Come back here. Not that way!'], [B, 'Spark. The wheel is off its frame. It is rolling. It is rolling at us.']] },
+    { title: 'The wheel comes loose', sky: 'dusk', place: 'open', rocks: 0, land: 'flume', arena: 8600, roof: 120, floor: 30, crowd: 0, start: [0, 60, -4180, Math.PI, 0], time: 240, level: 1.1,
+      scene(g, q) { furnishGorge(g, q, BACK); const W = (g.roller = new Works(g, 'wheel', V(0, 360, -5080), { yaw: Math.PI / 2 })); W.way = 1; },
+      open: [[O, 'Back the way you came! Full speed, and do not look behind you!'], [J, 'I looked behind me!']],
+      stages: [
+        { goal: 'gates', text: 'Outrun the wheel', run(g) { g.peek = 2.1; }, list: (g) => [[...spot(-3560, 0, 40), 90], through(g, -3100, 64), [...spot(-2560, 0, 30), 80], through(g, -2100, 64), through(g, -1500, 64), [...spot(-980, 0, 20), 80], through(g, -460, 64), [...spot(200, 0, 50), 110], [...spot(1000, 0, 50), 110]], tick(g, dt, G) { g.roll(dt, G); crush(g); } },
+        { goal: 'gates', text: 'Outrun the wheel', list: (g) => [through(g, 1720, 64), [...spot(2230, 0, 70), 80], through(g, 2700, 64), through(g, 3240, 64), [...spot(3700, 0, 70), 80], through(g, 4240, 64), [...spot(4760, 0, 40), 90], [...spot(5400, 0, 120), 100], [...spot(6000, 0, 330), 120], [...spot(6600, 0, 620), 140]], run(g) { g.roof = 120; }, tick(g, dt, G) { if (g.ringI > 6) g.roof = 1100; G.t += 3 * (G.t < 3); g.roll(dt, G); crush(g); }, say: [[OV, 'Slow down, my girl! Slow down! Not you, pilot!'], [R, 'Half way. It is eating the doors behind you.']], on_(g, i) { if (i === 6) g.onEvent('radio', [[O, 'The mouth of the gorge is ahead. Pull up as soon as you see stars!']]); if (i === 9) { const W = g.roller; for (let k = 0; k < 9; k++) g.after(k * .16, () => { const t = k / 9 * 6.28; g.fx.boom(V(W.pos.x + Math.sin(t) * 60, W.pos.y + Math.cos(t) * 420, W.pos.z + Math.sin(t) * 420), 4); g.shake = Math.max(g.shake, .5); }); g.after(1.3, () => { W.ghost = true; W.g.visible = false; g.fx.boom(W.pos, 9); g.shake = 1; g.roller = null; }); } } },
+      ],
+      win: [[J, 'We are out! We are out! Where is the wheel?'], [B, 'In about nine thousand places.']] },
+    { title: 'Last light', sky: 'gold', seed: 47, rocks: .5, arena: 3000, roof: 1000, start: [260, 160, 1900, .1, -.03], time: 480, level: .6,
+      scene(g, q) { const R = (g.river = new Stream(g, [[-4600, 2100, -5200], [-2600, 900, -2900], [-1500, 380, -1500], [-1650, 60, 0], [-1250, -300, 1500], [-1900, -1100, 3300]], 62)); R.wild = 130; const [l, e] = lines(g, q, 0); g.hearth = l[0]; g.duel(l[1], e[0]); },
+      open: [[O, 'The stream is loose. The star is taking its fire back.'], [R, 'Two tankers are running with whatever they could fill.'], [OV, 'That is forty years of work in those tanks! Leave them be!']],
+      stages: [
+        { goal: 'ship', ships: ['cistern', 'cistern'], foes: ['halo', 'thorn', 'halo'], text: 'Stop the tankers' },
+        { goal: 'ace', foes: ['overseer', 'thorn', 'halo'], must: ['overseer'], text: 'Beat the Overseer', say: [[OV, 'Fine. I built the wheel, and I can fly, too. I will do this myself.'], [B, 'She really does sound like my grandmother.']] },
+        { goal: 'ship', ships: ['dreadnought'], foes: DOM, mend: .5, dim: true, text: 'Destroy the Harvest Moon', core: [[O, 'Reactor is open. One more light to put out.']], say: [[DC, 'Harvest Moon here. The mill is lost. Take the lantern pilots with it.'], [O, 'Look at her. No mill, no light: half her guns are dark. Last one, Spark.']] },
+      ],
+      win: [[J, 'Look at the star! It is brighter!'], [O, 'It got its river back.'], [OV, 'Hm. It does look nice. I might build a smaller one.']] },
+  ],
+};
+
+export const GREAT = [SIEGE, MILL];
 // One act as a mission the game can fly.
 export function act(id, i) { const G = GREAT.find((g) => g.id === id) || GREAT[0], A = G.acts[Math.min(i, G.acts.length - 1)]; return { place: G.place, seed: G.seed, keep: [], ...A, id: G.id, great: { id: G.id, act: i, of: G.acts.length, name: G.name, title: A.title } }; }
 export const greatBy = (id) => GREAT.find((g) => g.id === id);

@@ -3,8 +3,8 @@
 A starfighter game for phones, computers and the Steam Deck. Fly with the Lantern Fleet, take giant warships apart piece by piece, and build your ship from what is left of them.
 
 - Ten story missions, and Seven Jumps, a run of random battles in random space
-- Nine ships, five laser types, eleven special weapons, thirty-seven ship parts
-- Great Battles: long battles in five acts, playable from the start
+- Nine ships, five laser types, eleven special weapons, thirty-eight ship parts
+- Great Battles: long battles in five acts, playable from the start. The Siege of Ovandis (a fleet battle) and the Sunmill (a canyon of star fire and a very large wheel)
 - Five threat levels for every mission you have won, each harder and with better parts
 - Lasers, explosions and engines light up everything around them
 
