@@ -1,0 +1,6 @@
+// Runs code against the bare game, without menus: node scripts/sim.mjs "js using lab, sa, bot" [out.png] [w] [h]
+import { createRequire } from 'module'; const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
+const [, , code, out, w = 416, h = 192] = process.argv, b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: +w, height: +h } }); let n = 0;
+p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader/i.test(m.text()) && n++ < 8 && console.log(m.type(), m.text().slice(0, 700))); p.on('pageerror', (e) => console.log('ERR', e.stack?.slice(0, 700)));
+await p.goto('http://localhost:5199/lab.html'); await p.waitForFunction('window.ready', null, { timeout: 60000 }); await p.addScriptTag({ path: 'scripts/bot.js' }); await p.evaluate('lab.sim(), 0');
+const t = Date.now(); try { const res = await p.evaluate(`(async()=>{${code}})()`); if (res !== undefined) console.log(typeof res === 'string' ? res : JSON.stringify(res, null, 1)); } catch (e) { console.log('FAIL', e.message.slice(0, 900)); } if (out) await p.screenshot({ path: out }); console.log(Date.now() - t, 'ms'); await b.close();
