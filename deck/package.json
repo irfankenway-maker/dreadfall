@@ -2,7 +2,7 @@
   "name": "red-nova-deck",
   "productName": "Red Nova",
   "desktopName": "rednova.desktop",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Red Nova for Steam Deck and Linux",
   "author": "Red Nova",
   "main": "main.cjs",
