@@ -114,7 +114,7 @@
   <div class="acts"><button id="resume" class="big">Keep flying</button><button id="again" class="txt" style="--n:1">Restart</button><button id="toSet" class="txt" style="--n:2">Settings</button><button id="quit" class="txt" style="--n:3">Main menu</button></div>
 </section>
 <section id="setup" class="screen dim" hidden aria-labelledby="setT">
-  <div id="setTop"><h2 id="setT">Settings</h2><div id="stabs"><button data-tab="fly">Flying</button><button data-tab="pic">Picture</button><button data-tab="snd">Sound</button></div></div>
+  <div id="setTop"><h2 id="setT">Settings</h2><div id="stabs"><button data-tab="fly">Flying</button><button data-tab="pic">Picture</button><button data-tab="snd">Sound</button><button data-tab="upd">Updates</button></div></div>
   <div id="opts">
     <div data-p="fly">
       <div class="lvl" id="level"></div>
@@ -136,6 +136,9 @@
       <label><span>Sound effects</span><input type="checkbox" id="sSound"></label>
       <label><span>Radio chatter</span><input type="checkbox" id="sChat"></label>
       <label><span>Vibration</span><input type="checkbox" id="sBuzz"></label>
+    </div>
+    <div data-p="upd">
+      <label><span>Update by itself</span><input type="checkbox" id="sAuto"></label>
     </div>
     <p id="aboutP"></p>
   </div>

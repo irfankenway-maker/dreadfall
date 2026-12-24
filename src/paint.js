@@ -8,7 +8,7 @@ export const SCHEMES = [
   S('Race day', '#f4f4f2', '#d62a2a', '#1c1f28', 'Checker', 'gloss'), S('Violet hour', '#5a3a9a', '#1c1438', '#ffb0e0', 'Fade', 'metal'), S('Chrome', '#cfd5de', '#8f98a6', '#5ab4ff', 'Plain', 'metal'), S('Clan rust', '#8a4a2a', '#3a2a24', '#7ad0c0', 'Splinter', 'matt'), S('Deep green', '#2f5a3a', '#16281e', '#e0c85a', 'Splinter', 'matt'), S('Koi', '#f6f1e8', '#f0642a', '#1c1c22', 'Splinter', 'gloss'), S('Midnight blue', '#1a2f6a', '#0c142e', '#ffd86a', 'Stripe', 'metal'), S('Rose', '#e88aa8', '#7a2a4a', '#fff0f4', 'Chevron'),
 ];
 export const SWATCHES = ['#f4f4f2', '#c9ced6', '#8f959f', '#5a606b', '#33373f', '#17181c', '#e9dcc0', '#8a6a4a', '#d62a2a', '#7a1220', '#f0642a', '#f2a81a', '#f2dc3a', '#a8c83a', '#4aa84a', '#1f5a34', '#3fd0b0', '#0f6a78', '#5ac8ff', '#2f7fe0', '#1a3f9a', '#141c4a', '#8a6af0', '#5a2a9a', '#e05ad0', '#8a1f6a', '#ff9ac0', '#e0405a', '#c46a2a', '#4a2a1c', '#6a7a3a', '#c8f0e0'];
-export const FINISH = { matt: 'Matt', satin: 'Satin', gloss: 'Gloss', metal: 'Metal' }, COATS = ['main', 'second', 'accent'], WORDS = ['Main', 'Second', 'Accent'];
+export const FINISH = { matt: 'Matt', satin: 'Satin', gloss: 'Gloss', metal: 'Metal', worn: 'Worn' }, COATS = ['main', 'second', 'accent'], WORDS = ['Main', 'Second', 'Accent'];
 export const same = (a, b) => ['main', 'second', 'accent', 'pattern', 'finish'].every((k) => String(a[k]).toLowerCase() === String(b[k]).toLowerCase());
 export const plain = (id) => ({ ...factory(id) });
 export const okFinish = (f) => (FINISHES[f] ? f : 'satin');

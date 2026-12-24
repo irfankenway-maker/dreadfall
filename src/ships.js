@@ -6,7 +6,8 @@ import { fighters } from './fighters.js';
 
 // ---- paint: three colours, a pattern and a finish, worked out in the shader so changing them costs nothing
 export const PATTERNS = ['Plain', 'Stripe', 'Chevron', 'Splinter', 'Checker', 'Tiger', 'Fade', 'Half and half'];
-export const FINISHES = { satin: [.52, .25], matt: [.85, .05], gloss: [.22, .3], metal: [.3, .95] };
+export const FINISHES = { satin: [.52, .25], matt: [.85, .05], gloss: [.22, .3], metal: [.3, .95], worn: [.58, .2] };
+const wearOf = (o) => o.wear ?? (o.finish === 'worn' ? .85 : 0);   // chipped, scorched paint
 const PV = ['attribute float mark; varying float vK; varying vec3 vO;\n', '#include <begin_vertex>\n vK = mark; vO = position;'];
 const PF = `
   float kk = floor(vK + .5); vec3 cell = floor(vO * vec3(.62, .62, .34) + .37), fc = fract(vO * vec3(.62, .62, .34) + .37); float hs = fract(sin(dot(cell, vec3(12.98, 78.23, 37.71))) * 43758.5);
@@ -20,7 +21,7 @@ const PF = `
   float chip = 0.; if (wear > 0. && kk > .5 && kk < 3.5) { float a1 = nq(vO * 1.7), a2 = nq(vO * 5.3), a3 = nq(vO * vec3(2.6, 2.6, .28) + 7.); float a4 = nq(vO * 13.); chip = smoothstep(.0, .05, a1 * .34 + a2 * .3 + a4 * .36 + (1. - ln) * .16 - .67 + wear * .03) * min(1., wear * 1.3); diffuseColor.rgb *= 1. - wear * (.3 * smoothstep(.5, .85, a3) + .16 * smoothstep(-2., 7., vO.z) * a1); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .28, .3) * (.6 + .6 * a2), chip); }`;
 const NQ = 'float hq(vec3 p){ return fract(sin(dot(p, vec3(12.98, 78.23, 37.71))) * 43758.5); } float nq(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(hq(i), hq(i + vec3(1,0,0)), f.x), mix(hq(i + vec3(0,1,0)), hq(i + vec3(1,1,0)), f.x), f.y), mix(mix(hq(i + vec3(0,0,1)), hq(i + vec3(1,0,1)), f.x), mix(hq(i + vec3(0,1,1)), hq(i + vec3(1,1,1)), f.x), f.y), f.z); }\n';
 export function paintMat(o = {}) {
-  const f = FINISHES[o.finish] || FINISHES.satin, u = { uA: { value: new THREE.Color(o.main || '#d9d6cf') }, uB: { value: new THREE.Color(o.second || '#8c9097') }, uC: { value: new THREE.Color(o.accent || '#b8362a') }, pat: { value: Math.max(0, PATTERNS.indexOf(o.pattern || 'Plain')) }, fin: { value: new THREE.Vector2(...f) }, hot: { value: 0 }, wear: { value: o.wear || 0 }, hotC: { value: new THREE.Color(1, .3, .08) } };
+  const f = FINISHES[o.finish] || FINISHES.satin, u = { uA: { value: new THREE.Color(o.main || '#d9d6cf') }, uB: { value: new THREE.Color(o.second || '#8c9097') }, uC: { value: new THREE.Color(o.accent || '#b8362a') }, pat: { value: Math.max(0, PATTERNS.indexOf(o.pattern || 'Plain')) }, fin: { value: new THREE.Vector2(...f) }, hot: { value: 0 }, wear: { value: wearOf(o) }, hotC: { value: new THREE.Color(1, .3, .08) } };
   const m = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .3, envMapIntensity: 1.25 }), (s) => {
     Object.assign(s.uniforms, u); s.vertexShader = PV[0] + s.vertexShader.replace('#include <begin_vertex>', PV[1]);
     s.fragmentShader = 'varying float vK; varying vec3 vO; uniform vec3 uA, uB, uC, hotC; uniform int pat; uniform vec2 fin; uniform float hot, wear;\n' + NQ + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + PF)
@@ -29,7 +30,7 @@ export function paintMat(o = {}) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += hotC * hot;');
   }, 'ship'); m.userData.u = u; return m;
 }
-export const repaint = (mat, o) => { const u = mat.userData.u; u.uA.value.set(o.main); u.uB.value.set(o.second); u.uC.value.set(o.accent); u.pat.value = Math.max(0, PATTERNS.indexOf(o.pattern)); u.fin.value.set(...(FINISHES[o.finish] || FINISHES.satin)); };
+export const repaint = (mat, o) => { const u = mat.userData.u; u.uA.value.set(o.main); u.uB.value.set(o.second); u.uC.value.set(o.accent); u.pat.value = Math.max(0, PATTERNS.indexOf(o.pattern)); u.fin.value.set(...(FINISHES[o.finish] || FINISHES.satin)); u.wear.value = wearOf(o); };
 
 // ---- small helpers
 const rot = (g, x = 0, y = 0, z = 0) => g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(x, y, z)));
@@ -118,17 +119,20 @@ const LOOK = { shrike: {}, talon: { metalness: .4 }, mauler: {}, warden: {}, bru
 function parts(kind) { return (cache[kind] ||= (() => { const d = D[kind](), m = (l) => merge(l.map((g) => { for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'mark'].includes(k)) g.deleteAttribute(k); return g; })); return { ...d, body: m(d.body), wings: d.wings?.map((w) => ({ ...w, g: m(w.g) })), gyro: d.gyro && { ...d.gyro, g: m(d.gyro.g) } }; })()); }
 export const has = (kind) => !!D[kind];
 export const design = (kind) => parts(kind);
+// Puts a moving part in its place: k = 0 open for a fight, 1 folded for speed. ax = the axis it turns about, at = its hinge, to = how far it slides out when open.
+const O3 = [0, 0, 0];
+export function place(o, w, k = 0) { const a = w.at || O3, t = w.to || O3, s = 1 - k; o.rotation[w.ax || 'z'] = w.open + (w.shut - w.open) * k; o.position.set(a[0] + t[0] * s, a[1] + t[1] * s, a[2] + t[2] * s); return o; }
 // A ship ready to fly. userData: { mat, flames, wings, gyro, guns, tips, eye }
 export function makeShip(kind, paint) {
   const d = parts(kind), g = new THREE.Group(), mat = paint ? paintMat(paint) : (enemyMat[kind] ||= paintMat({ main: '#9da3ad', second: '#6c727c', accent: '#c23a2a' })), flames = []; const add = (geo, to = g) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = !!paint; to.add(m); return m; };
-  add(d.body); const wings = (d.wings || []).map((w) => { const p = new THREE.Group(); p.userData = w; p.rotation[w.ax || 'z'] = w.open; if (w.at) p.position.set(...w.at); add(w.g, p); g.add(p); return p; }); let gyro = null; if (d.gyro) { gyro = new THREE.Group(); gyro.position.set(...d.gyro.at); add(d.gyro.g, gyro); g.add(gyro); }
+  add(d.body); const wings = (d.wings || []).map((w) => { const p = new THREE.Group(); p.userData = w; place(p, w); add(w.g, p); g.add(p); return p; }); let gyro = null; if (d.gyro) { gyro = new THREE.Group(); gyro.position.set(...d.gyro.at); add(d.gyro.g, gyro); g.add(gyro); }
   d.eng.forEach(([x, y, z, r], i) => { const f = plume(d.fire, r, x, y, z); (d.onWing ? wings[[0, 1, 2, 3][i]] : g).add(f); flames.push(f); });
   g.userData = { kind, mat, flames, wings, gyro, guns: d.guns, tips: d.tips, eye: d.eye, turret: d.turret, lift: d.lift || 0, fire: new THREE.Color(d.fire), fold: 0 }; return g;
 }
 // Call every frame: throttle 0..1.4, how far the wings are folded, roll for the gyro cockpit.
 export function animate(ship, thr, fold, dt, t, roll = 0) {
   const u = ship.userData; for (let i = 0; i < u.flames.length; i++) { const f = u.flames[i], r = f.userData.r, k = Math.max(.12, thr); f.userData.c.scale.set(r * .8, r * .8, r * (1.5 + 6.5 * k * k) * (.92 + .16 * Math.sin(t * 61 + i * 2.1))); f.children[1].scale.setScalar(r * (.5 + .28 * Math.min(1.2, k))); }
-  if (u.wings.length) { u.fold += (fold - u.fold) * (1 - Math.exp(-5 * dt)); for (const w of u.wings) w.rotation[w.userData.ax || 'z'] = w.userData.open + (w.userData.shut - w.userData.open) * u.fold; }
+  if (u.wings.length) { u.fold += (fold - u.fold) * (1 - Math.exp(-5 * dt)); for (const w of u.wings) place(w, w.userData, u.fold); }
   if (u.gyro) { const d = Math.atan2(Math.sin(-roll - u.gyro.rotation.z), Math.cos(-roll - u.gyro.rotation.z)); u.gyro.rotation.z += d * (1 - Math.exp(-7 * dt)); }
 }
 

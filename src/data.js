@@ -9,6 +9,10 @@ export const NAME = 'Red Nova';
 const STOCK = { push: 1, drift: 1, cool: 1, lock: 1, wide: 1, range: 1, extra: 0, air: 1, ships: 1, size: 1, stealth: 1, regen: 1, rails: 2 };
 export const SHIPS = {
   lodestar: { name: 'Lodestar', nick: 'Swing-sail fighter', cost: 0, skill: 'overcharge', about: 'Two long sails that swing forward for the fight. Good at everything, and it never lets you down.', pros: ['Lasers cool quickly', 'Locks on fast', 'Good at every range'], cons: ['Wide wings are easy to hit', 'Slow to swing round in a drift'], speed: 1.03, turn: 1.08, hull: 104, shield: 72, msl: 44, sp: 8, gun: 1.08, cool: 1.3, lock: 1.25, size: 1.15, drift: .8, coat: ['#ecdcb8', '#2c5f6b', '#f2992e', 'Half and half', 'satin'] },
+  // the three newest are yours from the start
+  firebrand: { name: 'Firebrand', nick: 'Fan fighter', cost: 0, skill: 'wildfire', about: 'Two engines that are far too big, and wings that spread like a hand of cards. It likes to be in the middle of things.', pros: ['Strong lasers', 'Speeds up hard', 'Solid hull'], cons: ['Few seekers', 'Hot engines draw missiles'], speed: 1.08, turn: 1.12, hull: 122, shield: 60, msl: 34, sp: 8, gun: 1.24, push: 1.35, stealth: 1.3, size: 1.15, coat: ['#c9922f', '#3b414b', '#2fb3a4', 'Plain', 'worn'] },
+  longjaw: { name: 'Longjaw', nick: 'Jaw gunship', cost: 0, skill: 'shells', about: 'Two armoured arms that part like a bite, and a very long gun run out beside each of them.', pros: ['Very heavy lasers', 'Hits big ships harder', 'Thick hull and shield'], cons: ['Slow and wide in a turn', 'Few seekers'], speed: .92, turn: .95, hull: 146, shield: 88, msl: 32, sp: 13, gun: 1.42, cool: .85, push: .85, ships: 1.25, size: 1.25, coat: ['#7d8b86', '#33383d', '#e6b030', 'Plain', 'worn'] },
+  martlet: { name: 'Martlet', nick: 'Swallow racer', cost: 0, skill: 'swallow', about: 'Wings that beat down into a turn and a forked tail that steers. Nobody has flown one home without a grin.', pros: ['Very quick in a turn', 'Fast', 'Small and hard to hit'], cons: ['Thin hull', 'Few special weapons'], speed: 1.16, turn: 1.24, hull: 86, shield: 66, msl: 42, sp: 5, gun: 1.02, push: 1.2, drift: 1.25, size: .8, coat: ['#2d4c7d', '#e3d8bf', '#e0702c', 'Plain', 'worn'] },
   quill: { name: 'Quill', nick: 'Feather racer', cost: 1400, skill: 'burst', about: 'Two engines and a seat. Nothing in the fleet catches it.', pros: ['The fastest ship', 'Picks up speed at once', 'Small and hard to hit'], cons: ['Thin hull', 'Few special weapons'], speed: 1.22, turn: 1.2, hull: 76, shield: 60, msl: 38, sp: 5, gun: 1, push: 1.5, size: .7, coat: ['#e9e3d0', '#2c7a62', '#f0c23c', 'Chevron', 'satin'] },
   anvil: { name: 'Anvil', nick: 'Beetle bomber', cost: 2200, skill: 'gunner', about: 'Old, slow and stubborn. It carries more than anything else that small has a right to.', pros: ['The strongest hull', 'Hits big ships much harder', 'Carries the most special weapons'], cons: ['The slowest ship', 'Turns wide'], speed: .86, turn: .92, hull: 160, shield: 92, msl: 40, sp: 16, gun: 1.02, push: .8, ships: 1.4, size: 1.1, coat: ['#c0a673', '#574636', '#e2622c', 'Half and half', 'satin'] },
   halberd: { name: 'Halberd', nick: 'Long-gun ship', cost: 3000, skill: 'focus', about: 'Somebody built a very long gun and then remembered the pilot. You sit out on the left, well clear of the noise.', pros: ['The heaviest lasers', 'Hits big ships harder'], cons: ['Lasers heat up quickly', 'Big and easy to hit'], speed: .94, turn: .97, hull: 132, shield: 84, msl: 38, sp: 12, gun: 1.5, cool: .75, ships: 1.2, size: 1.25, coat: ['#94aaba', '#34424f', '#46c4f4', 'Fade', 'satin'] },
@@ -31,6 +35,9 @@ export const SKILLS = {
   repair: { name: 'Repair drone', about: 'Mends a third of the hull and fills the shield.', wait: 32, last: .8 },
   ghost: { name: 'Ghost', about: 'Enemies lose sight of you for six seconds.', wait: 26, last: 6 },
   ram: { name: 'Ram shield', about: 'Nothing from the front hurts you for five seconds, and what you fly into breaks.', wait: 24, last: 5 },
+  wildfire: { name: 'Wildfire', about: 'Both engines cough out a ring of fire that burns everything close to you.', wait: 20, last: .8 },
+  shells: { name: 'Heavy shells', about: 'For six seconds the long guns fire shells that burst where they land.', wait: 26, last: 6 },
+  swallow: { name: 'Swallow turn', about: 'For five seconds it turns almost twice as tight, and missiles lose you.', wait: 20, last: 5 },
   colours: { name: 'False colours', about: 'For seven seconds nearby enemies shoot at each other.', wait: 28, last: 7 },
 };
 
@@ -239,6 +246,7 @@ export const mode = { free: store?.getItem(MODE) === 'free' };
 function read() {
   let x = {}; try { x = JSON.parse(store?.getItem(mode.free ? KEYS.free : KEYS.pilot) || '{}'); } catch {}
   const s = Object.assign({ credits: 0, ships: ['lodestar'], cannons: ['pulse'], weapons: ['quad', 'torp'], ship: 'lodestar', cannon: 'pulse', weapon: 'quad', stage: 0, best: {}, rank: {}, flown: false, shop: {}, run: null, wars: 0, far: 0, paint: {}, parts: {}, fit: {} }, x);
+  for (const k in SHIPS) if (!SHIPS[k].cost && !s.ships.includes(k)) s.ships.push(k);   // ships that cost nothing are everyone's
   if (mode.free) return Object.assign(s, { ships: Object.keys(SHIPS), cannons: Object.keys(CANNONS), weapons: Object.keys(WEAPONS), shop: Object.fromEntries(Object.keys(SHOP).map((k) => [k, SHOP[k].max || 5])), stage: STORY, flown: true, parts: Object.fromEntries(Object.keys(PARTS).map((k) => [k, TOPMARK])) });
   return s;
 }

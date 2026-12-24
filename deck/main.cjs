@@ -1,6 +1,6 @@
 // The desktop and Steam Deck window. It serves the built game from its own address, so saves and offline files work as on the web.
-const { app, BrowserWindow, protocol, net, session, ipcMain } = require('electron'); const { spawn } = require('node:child_process');
-const { check } = require('./update.cjs'), { dress } = require('./art.cjs'), path = require('node:path'), { pathToFileURL } = require('node:url'), root = path.join(__dirname, 'dist');
+const { app, BrowserWindow, protocol, net, session, ipcMain } = require('electron'); const { spawn } = require('node:child_process'), fs = require('node:fs');
+const { check, drop } = require('./update.cjs'), { dress } = require('./art.cjs'), path = require('node:path'), { pathToFileURL } = require('node:url'), root = path.join(__dirname, 'dist');
 app.setName('Red Nova'); app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required'); app.commandLine.appendSwitch('ignore-gpu-blocklist');
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 const windowed = process.argv.includes('--windowed') || process.env.REDNOVA_WINDOWED;
@@ -19,8 +19,12 @@ else app.whenReady().then(() => {
   const keep = () => session.defaultSession.flushStorageData(); setInterval(keep, 4000); w.on('close', keep);   // so closing from Steam never loses a save
   // Look for a new version soon after the start, then every twenty minutes of play.
   const tell = (what, v) => { if (!w.isDestroyed()) w.webContents.executeJavaScript(`window.dispatchEvent(new CustomEvent('${what}', { detail: ${JSON.stringify(v)} }))`).catch(() => {}); };
-  const look = async () => { let seen; const v = await check((n) => tell('deck-found', seen = n)); if (v) tell('deck-update', v); else if (seen) tell('deck-found', ''); };
-  setTimeout(look, 4000); setInterval(look, 12e5);
+  // With "Update by itself" off in the game's settings it only looks, and downloads when the player asks for it. The choice is kept in a file, so it holds from the first second.
+  const pref = path.join(app.getPath('userData'), 'updates.json'); let auto = true; try { auto = JSON.parse(fs.readFileSync(pref, 'utf8')).auto !== false; } catch {}
+  const look = async (take = auto) => { let seen; const v = await check((n) => { seen = n; tell(take ? 'deck-found' : 'deck-held', n); }, take); if (v) tell('deck-update', v); else if (take && seen) tell('deck-found', ''); };
+  setTimeout(() => look(), 4000); setInterval(() => look(), 12e5);
+  ipcMain.on('auto', (_, on) => { if (on === auto) return; auto = on; try { fs.writeFileSync(pref, JSON.stringify({ auto })); } catch {} if (!on) drop(); setTimeout(() => look(), 1500); });
+  ipcMain.on('get', () => look(true));
   // Start again as the new version: a small helper waits until this one has closed, so the two never share a save.
   ipcMain.on('restart', () => { const file = process.env.APPIMAGE; keep(); if (file) { const env = { ...process.env }; for (const k of ['APPIMAGE', 'APPDIR', 'ARGV0', 'OWD']) delete env[k]; spawn('/bin/sh', ['-c', 'n=0; while kill -0 "$1" 2>/dev/null && [ $n -lt 100 ]; do sleep .1; n=$((n+1)); done; f="$2"; shift 2; exec "$f" "$@"', 'rednova', String(process.pid), file, ...process.argv.slice(1)], { detached: true, stdio: 'ignore', env }).unref(); } setTimeout(() => app.quit(), 150); });
   app.on('second-instance', () => w.focus());

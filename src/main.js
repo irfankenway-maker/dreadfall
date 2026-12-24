@@ -18,7 +18,7 @@ import { initInput, readInput, releaseAll, input, settings, saveSettings, auto, 
 import { pace, due, RATES, aboutRate } from './pace.js';
 import * as audio from './audio.js';
 import { makeRadio } from './radio.js';
-import { update, initUpdate, look, notice } from './update.js';
+import { update, initUpdate, setAuto, look, notice } from './update.js';
 import { pad, desktop, initPad, pollPad, setMode, layout, ACTIONS, nameOf, keysOf, keyName, bind, listen, holding, resetLayout, setSticks } from './pad.js';
 
 const $ = (id) => document.getElementById(id), debug = new URLSearchParams(location.search).has('debug'), num = (x) => Math.round(x).toLocaleString('en');
@@ -282,9 +282,9 @@ const paintLevel = (about) => {
   for (const b of $('fps').querySelectorAll('button')) { b.classList.toggle('sel', +b.dataset.f === settings.fps); b.setAttribute('aria-pressed', +b.dataset.f === settings.fps); }
   paintAbout(about);
 };
-// Settings come in three short pages.
+// Settings come in four short pages.
 let tab = 'fly'; function paintTab(t = tab) { tab = t; $('setup').dataset.t = t; for (const b of $('stabs').children) { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-pressed', b.dataset.tab === t); } for (const e of document.querySelectorAll('#opts>[data-p]')) e.hidden = e.dataset.p !== t; paintAbout(); }
-const paintAbout = (t) => { $('aboutP').textContent = t || (tab === 'fly' ? (mode.free ? SPEED[settings.speed] : LEVELS[settings.level].about + (state === 'setup' && !settingsOnly ? ' Starts with your next flight.' : '')) : tab === 'pic' ? lit().about : ''); };
+const paintAbout = (t) => { $('aboutP').textContent = t || (tab === 'fly' ? (mode.free ? SPEED[settings.speed] : LEVELS[settings.level].about + (state === 'setup' && !settingsOnly ? ' Starts with your next flight.' : '')) : tab === 'pic' ? lit().about : tab === 'upd' ? `${settings.selfup ? 'New versions install by themselves.' : 'The game stays as it is until you choose to update on the main menu.'} This is version ${update.version}.` : ''); };
 $('stabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { audio.play('tap'); paintTab(b.dataset.tab); } };
 // The three lights. Choosing one rebuilds the space around you in place, also in the middle of a battle.
 if (!LOOKS[settings.light]) settings.light = 'glow'; $('light').insertAdjacentHTML('beforeend', Object.entries(LOOKS).map(([k, l]) => `<button data-v="${k}">${l.name}</button>`).join(''));
@@ -328,6 +328,7 @@ function paintKeys() {
 const radio = makeRadio({ game, box: $('radio'), sound: audio.radio });
 const applySet = () => { for (const k of ['sound', 'music']) audio.prefs[k] = settings[k]; audio.applyPrefs(); if (radio.on !== settings.chat) { radio.on = settings.chat; radio.clear(); } };
 for (const [id, k] of [['sSound', 'sound'], ['sMusic', 'music'], ['sChat', 'chat'], ['sBuzz', 'buzz'], ['sShake', 'shake'], ['sPull', 'pull'], ['sHelp', 'help'], ['sCock', 'cockpit']]) { $(id).checked = settings[k]; $(id).onchange = (e) => { settings[k] = e.target.checked; saveSettings(); applySet(); paintView(); }; }
+$('sAuto').checked = settings.selfup; $('sAuto').onchange = (e) => { settings.selfup = e.target.checked; saveSettings(); audio.play('tap'); setAuto(); paintAbout(); };
 $('sGun').checked = auto(); $('sGun').onchange = (e) => { settings[gunKey()] = e.target.checked; saveSettings(); document.body.classList.toggle('manual', !auto()); };
 for (const [id, k] of [['sSens', 'sens'], ['sBright', 'bright']]) { $(id).value = settings[k]; $(id).oninput = (e) => { settings[k] = +e.target.value; saveSettings(); if (k === 'bright' && halted()) render(0); }; } applySet();
 
@@ -428,7 +429,7 @@ initUpdate({ desktop, inFlight: () => state === 'play', before: () => { audio.pl
 $('toWipe').onclick = () => {
   audio.play('tap'); const s = save, won = Object.keys(s.best).length, up = Object.values(s.shop).reduce((a, n) => a + n, 0), n = (k, one, many) => `${num(k)} ${k === 1 ? one : many}`;
   $('wipeP').textContent = mode.free ? 'This starts Free Play over. Your normal progress is not touched.' : 'This cannot be undone. You will lose:';
-  $('wipeL').innerHTML = mode.free ? '' : [`${num(s.credits)} credits`, n(s.ships.length - 1, 'bought ship', 'bought ships'), n(s.weapons.length - 2 + s.cannons.length - 1, 'bought weapon', 'bought weapons'), n(Object.keys(s.parts).length, 'ship part', 'ship parts'), n(won, 'finished mission', 'finished missions'), n(up, 'permanent upgrade', 'permanent upgrades'), s.run ? 'your current run' : ''].filter((x) => x && !x.startsWith('0 ')).map((x, i) => `<li style="--n:${i}">${x}</li>`).join('') || '<li>nothing yet, this is a new game</li>';
+  $('wipeL').innerHTML = mode.free ? '' : [`${num(s.credits)} credits`, n(s.ships.filter((k) => SHIPS[k]?.cost).length, 'bought ship', 'bought ships'), n(s.weapons.length - 2 + s.cannons.length - 1, 'bought weapon', 'bought weapons'), n(Object.keys(s.parts).length, 'ship part', 'ship parts'), n(won, 'finished mission', 'finished missions'), n(up, 'permanent upgrade', 'permanent upgrades'), s.run ? 'your current run' : ''].filter((x) => x && !x.startsWith('0 ')).map((x, i) => `<li style="--n:${i}">${x}</li>`).join('') || '<li>nothing yet, this is a new game</li>';
   $('wipeK').textContent = 'Settings, controls and paint jobs stay.'; setState('wipe');
 };
 $('wipeYes').onclick = async () => { if (state !== 'wipe') return; audio.play('boom', .5); resetSave(); wearAll(); pick = 0; settingsOnly = false; await goMenu(); $('pitch').textContent = mode.free ? 'Free Play starts over.' : 'Your progress is erased. Welcome to your first day, Spark.'; };

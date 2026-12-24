@@ -2,7 +2,7 @@
 // a hologram of the target on the dash, live screens, and lasers that light up the inside.
 import * as THREE from 'three';
 import { colorize, merge, loft, both, box, tube, ball, damp, clamp } from './geo.js';
-import { paintMat, repaint, design, has } from './ships.js';
+import { paintMat, repaint, design, has, place } from './ships.js';
 import { blueprint } from './capital.js';
 import { coat, SHIPS } from './data.js';
 import { glow } from './light.js';
@@ -26,6 +26,12 @@ const FRAMES = {
   anvil: { cut: -8.4, b: () => [...both(bar([.27, -.24, -.86], [.25, .37, -.62], .04, 'main')), ...both(bar([.54, -.22, -.6], [.47, .37, -.42], .045, 'main')), plate(0, .4, -.6, 1.02, .05, .09, 'main', .4), plate(0, .5, -.3, .5, .04, .5, MD), plate(0, .47, -.42, .34, .03, .2, DK, .3), ...both(bar([.27, .02, -.76], [.51, .04, -.52], .02, 'second')), ...bolts([-.46, .372, -.64], [.46, .372, -.64], 12)] },
   // a seat inside a ring that never tilts
   halberd: { cut: -3.6, up: -4, b: () => [hoop(.66, .026, -.62, 'main'), hoop(.655, .008, -.592, 'accent'), hoop(.36, .009, -.8, 'second'), ...[45, 135, 225, 315].map((a) => { const c = Math.cos(a / 57.3), s = Math.sin(a / 57.3); return bar([c * .36, s * .36, -.8], [c * .66, s * .66, -.62], .015, 'second'); }), ...Array.from({ length: 24 }, (_, i) => { const a = i / 24 * TAU; return plate(Math.cos(a) * .628, Math.sin(a) * .628, -.6, .01, i % 6 ? .018 : .04, .012, i % 6 ? LT : 'accent', 0, 0, a + Math.PI / 2); })] },
+  // a brawler's cage: two thick posts, a heavy brow and three ribs fanned out on either side
+  firebrand: { cut: -4.8, up: -1, b: () => [...both(bar([.3, -.24, -.9], [.26, .4, -.56], .036, 'main')), bar([-.29, .41, -.55], [.29, .41, -.55], .05, 'main'), plate(0, .447, -.5, .34, .03, .12, DK, .3), ...[[.62, -.1, -.52], [.66, .12, -.4], [.6, .34, -.24]].flatMap(([x, y, z], i) => both(bar([.29, .06 + i * .13, -.72 + i * .07], [x, y, z], .02, i === 1 ? 'accent' : 'second'))), ...both(bar([.27, .41, -.55], [.36, .48, .6], .04, 'main')), ...bolts([-.27, .405, -.52], [.27, .405, -.52], 10), ...bolts([.296, -.2, -.87], [.262, .37, -.58], 6).flatMap(both)] },
+  // behind armour: a wide slot of a window between a heavy lid and a heavy sill
+  longjaw: { cut: -4.9, up: -3, b: () => [plate(0, .37, -.6, 1.1, .1, .1, 'main', .5), plate(0, .43, -.44, 1.0, .03, .3, 'second', .2), ...both(plate(.56, .12, -.5, .09, .62, .1, 'main', 0, -.6)), ...both(bar([.5, .34, -.6], [.34, .0, -.84], .026, 'second')), ...both(bar([.34, .0, -.84], [.3, -.24, -.9], .026, 'second')), ...both(plate(.3, .352, -.65, .16, .02, .03, 'accent', .5)), ...bolts([-.5, .335, -.555], [.5, .335, -.555], 14)] },
+  // two thin arcs that meet in front like a beak
+  martlet: { cut: -6, b: () => [...both(bar([.02, .3, -.86], [.3, .47, -.4], .018, 'main')), ...both(bar([.3, .47, -.4], [.4, .46, .5], .02, 'main')), ...both(bar([.02, .3, -.86], [.2, -.24, -.94], .014, 'main')), hoop(.6, .011, -.36, 'accent', Math.PI * .08, Math.PI * .84, -.13, -.15), ...bolts([.05, .3, -.82], [.28, .46, -.43], 5, 'metal').flatMap(both)] },
   // built for three: wide panes, straight posts and a roof rail
   heron: { cut: -4.4, b: () => [...both(bar([.36, -.24, -.86], [.29, .46, -.5], .03, 'main')), bar([-.31, .46, -.5], [.31, .46, -.5], .035, 'main'), ...both(bar([.29, .46, -.5], [.34, .5, .6], .035, 'main')), bar([0, .46, -.5], [0, .55, .6], .03, 'second'), ...both(bar([.56, -.2, -.3], [.33, .5, .1], .03, 'main')), plate(0, .425, -.5, .2, .035, .05, DK), ...bolts([.35, -.2, -.84], [.292, .43, -.51], 6).flatMap(both)] },
   // a broad greenhouse of small panes, with the second seat looking over your shoulder
@@ -53,7 +59,7 @@ const bare = (l) => merge(l.map((x) => { x = x.clone(); for (const k of Object.k
 function whole(o) { const l = [], m = new THREE.Matrix4(); if (!o) return null; o.updateWorldMatrix(true, true); const back = o.matrixWorld.clone().invert(); o.traverse((x) => { if (!x.isMesh || x.isInstancedMesh || !x.geometry.attributes.normal || x.material.transparent) return; const g = x.geometry.index ? x.geometry.toNonIndexed() : x.geometry.clone(); g.applyMatrix4(m.multiplyMatrices(back, x.matrixWorld)); l.push(g); }); return l.length ? bare(l) : null; }
 function shown(t) {
   const cap = t.ship || t.cap, id = cap ? cap.kind : t.T.look || t.type; if (id in SHOWN) return SHOWN[id]; let g = null;
-  try { if (cap) g = bare(blueprint(id).geo); else if (!has(id)) g = whole(t.obj); else { const d = design(id); g = bare([d.body, ...(d.wings || []).map((w) => w.g.clone().applyMatrix4(new THREE.Matrix4().makeRotationZ(w.open)))]); } } catch (e) { console.warn('hologram', id, e.message); }
+  try { if (cap) g = bare(blueprint(id).geo); else if (!has(id)) g = whole(t.obj); else { const d = design(id); g = bare([d.body, ...(d.wings || []).map((w) => { const o = place(new THREE.Object3D(), w); o.updateMatrix(); return w.g.clone().applyMatrix4(o.matrix); })]); } } catch (e) { console.warn('hologram', id, e.message); }
   return (SHOWN[id] = g ? small(g) : new THREE.OctahedronGeometry(.7));
 }
 
@@ -73,14 +79,14 @@ export class Cockpit {
     const hu = (this.hu = { c: { value: new THREE.Color() }, t: { value: 0 }, a: { value: 0 } }), hm = new THREE.ShaderMaterial({ ...HOLO, uniforms: hu, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); this.holo = new THREE.Mesh(new THREE.OctahedronGeometry(.5), hm); this.holo.position.set(0, -.17, -.68); this.holo.scale.setScalar(.066); this.cone = new THREE.Mesh(new THREE.ConeGeometry(.07, .085, 18, 1, true).rotateX(Math.PI).translate(0, -.193, -.68), new THREE.ShaderMaterial({ ...HOLO, uniforms: { ...hu, a: { value: .1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); this.disc = glow('#7ac8ff', .1, 0, -.231, -.68, 1.2); this.wrap.add(this.cone, this.holo, this.disc);
   }
   get(kind) {
-    if (this.made[kind]) return this.made[kind]; const F = FRAMES[kind] || FRAMES.lodestar, g = new THREE.Group(), mat = paintMat({ ...coat(kind), pattern: 'Plain' }), eye = design(kind).eye, add = (geo, to = g, m = mat) => { const x = new THREE.Mesh(geo, m); x.castShadow = x.receiveShadow = true; to.add(x); return x; }; mat.envMapIntensity = .8;
+    if (this.made[kind]) return this.made[kind]; const F = FRAMES[kind] || FRAMES.lodestar, g = new THREE.Group(), mat = paintMat({ ...coat(kind), pattern: 'Plain', wear: 0 }), eye = design(kind).eye, add = (geo, to = g, m = mat) => { const x = new THREE.Mesh(geo, m); x.castShadow = x.receiveShadow = true; to.add(x); return x; }; mat.envMapIntensity = .8;
     add(keep([...F.b(), ...tub(F)])); const stick = new THREE.Group(), thr = new THREE.Group(); stick.position.set(.02, -.5, -.36); add(keep([tube(0, 0, 0, .15, .013, .012, LT, 8).rotateX(-Math.PI / 2), loft([{ z: 0, w: .02, h: .024 }, { z: .05, w: .025, h: .028 }, { z: .1, w: .02, h: .024 }], DK, 8).rotateX(-Math.PI / 2).translate(0, .12, 0), ball(0, .225, -.012, .009, 'accent', 1), ...glove(1).map((x) => x.rotateY(.18).translate(.012, .165, .02))]), stick); thr.position.set(-.45, -.41, -.3); add(keep([bar([0, 0, 0], [.02, .075, 0], .014, LT), bar([-.03, .08, 0], [.06, .08, 0], .024, DK), ...glove(-1).map((x) => x.rotateX(-.25).translate(.015, .098, .012))]), thr); g.add(stick, thr);
     // the real nose, wing tips and guns of your ship, cut off just ahead of the window
-    const nose = new THREE.Group(), nm = paintMat(coat(kind)), pl = new THREE.Plane(), d = design(kind); nm.clippingPlanes = [pl]; if (F.cut > -50) { add(d.body, nose, nm); for (const w of d.wings || []) { const x = add(w.g, nose, nm); x.rotation.z = w.open; } for (const x of nose.children) x.castShadow = false; } nose.position.set(-eye[0], -eye[1] - .1, -eye[2]); g.add(nose);
+    const nose = new THREE.Group(), nm = paintMat(coat(kind)), pl = new THREE.Plane(), d = design(kind); nm.clippingPlanes = [pl]; if (F.cut > -50) { add(d.body, nose, nm); for (const w of d.wings || []) { const x = add(w.g, nose, nm); place(x, w); } for (const x of nose.children) x.castShadow = false; } nose.position.set(-eye[0], -eye[1] - .1, -eye[2]); g.add(nose);
     let charm = null; if (F.charm) { charm = new THREE.Group(); charm.position.set(-.1, .43, -.47); add(keep([bar([0, 0, 0], [0, -.09, 0], .003, '#c8b48a'), loft([{ z: -.016, w: .006, h: .01 }, { z: 0, w: .02, h: .026 }, { z: .016, w: .006, h: .01 }], '#e8dcc0', 7).translate(0, -.115, 0), ball(.008, -.11, .012, .005, '#c0392b', 0), ball(-.008, -.11, .012, .005, '#c0392b', 0)]), charm); g.add(charm); }
     g.visible = false; this.wrap.add(g); return (this.made[kind] = { g, mat, nm, stick, thr, pl, cut: F.cut, eye, charm, sw: [0, 0, 0, 0] });
   }
-  warm(kind) { const C = this.get(kind); repaint(C.mat, { ...coat(kind), pattern: 'Plain' }); repaint(C.nm, coat(kind)); }
+  warm(kind) { const C = this.get(kind); repaint(C.mat, { ...coat(kind), pattern: 'Plain', wear: 0 }); repaint(C.nm, coat(kind)); }
   hide() { this.on = false; }
   update(g, cam, input, dt) {
     const kind = g.kind; if (!this.on || this.kind !== kind) { this.kind = kind; for (const k in this.made) this.made[k].g.visible = false; this.cur = this.get(kind); this.cur.g.visible = true; this.on = true; } this.t += dt; const C = this.cur, p = g.p, c = this.cam, S = g.space;

@@ -483,6 +483,18 @@ R: They can't see you. Take the good shot, not the first one.`,
 J: You're going to HIT things? With your SHIP?
 E: It's flying straight at me. Why is it flying straight at me?
 B: Now that's my kind of steering.`,
+  skill_wildfire: `
+J: You set space on FIRE!
+E: Hot! Hot! Hot! Get away from it!
+B: Lovely and warm. Do it again when they come back.`,
+  skill_shells: `
+R: Heavy shells in. Pick something that can't move.
+F: It's not shooting lasers any more! It's shooting BOMBS!
+B: That's not a gun, that's an argument.`,
+  skill_swallow: `
+J: How did you turn like that? Nobody turns like that!
+F: My missile went the other way! | C: So did its target.
+O: Swallows did that over my mother's roof every spring.`,
   skill_colours: `
 E: Who's shooting at me? {F}? {F}! | F: It's not me! It's... oh, it is me!
 C: Stop shooting each other! | E: Tell {F} to stop first!
@@ -798,6 +810,18 @@ E: It has four guns. Why does it have FOUR guns?`,
 J: That Quill turns like it's angry at corners.
 F: The small one! Watch the small one! | E: They're ALL small!
 R: Light ship. Don't trade shots. Never be where they aim.`,
+  ship_firebrand: `
+J: The Firebrand's wings opened like a hand of cards! What are you holding?
+B: Smell that? Those engines are cooking the paint off.
+E: It's all engine! Where do you even aim?`,
+  ship_longjaw: `
+F: It opened its MOUTH. Ships don't have mouths!
+R: Long guns, slow turns. Let them come to you.
+B: I'd follow that thing anywhere. Behind it, for preference.`,
+  ship_martlet: `
+O: A Martlet. They used to fly those just for the joy of it.
+J: Look at its tail! It steers with its tail!
+E: Hold still, little bird. | F: It is not going to hold still.`,
   ship_anvil: `
 B: The Anvil. She's not pretty, she's not fast. She's perfect.
 E: I'm hitting it! It doesn't care!

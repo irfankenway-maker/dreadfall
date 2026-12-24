@@ -111,7 +111,7 @@ export class Game {
   // One-thumb flying: sideways turns, up and down climbs and dives (hold it to loop), and the ship rights itself.
   // p.q is the frame you steer in. The bank you see is added on top of it.
   fly(dt) {
-    const p = this.p, end = this.result === 'win', turn = this.J.turn * this.M.turn; if (this.ride?.carry(dt, this)) { this.derive(); return this.pose(dt, 0); } p.sx = damp(p.sx, end ? 0 : input.x, 10, dt); p.sy = damp(p.sy, end ? 0 : input.y, 10, dt); const load = Math.min(1, Math.hypot(p.sx, p.sy)), rate = turn * this.bite() * (1 - (this.zoom || 0) * .36), grab = this.grab;
+    const p = this.p, end = this.result === 'win', turn = this.J.turn * this.M.turn * (this.skillOn > 0 && this.J.skill === 'swallow' ? 1.75 : 1); if (this.ride?.carry(dt, this)) { this.derive(); return this.pose(dt, 0); } p.sx = damp(p.sx, end ? 0 : input.x, 10, dt); p.sy = damp(p.sy, end ? 0 : input.y, 10, dt); const load = Math.min(1, Math.hypot(p.sx, p.sy)), rate = turn * this.bite() * (1 - (this.zoom || 0) * .36), grab = this.grab;
     let pitch = p.sy * FLIGHT.pitch * rate, yaw = -p.sx * FLIGHT.yaw * rate; if (settings.help && this.away) { a.copy(this.away).applyQuaternion(q1.copy(p.q).invert()); if (pitch * a.y < 0) pitch *= 1 - grab * .85; if (-yaw * a.x < 0) yaw *= 1 - grab * .85; }
     const t = this.target;   // slight aim help: with the stick nearly still, the nose drifts slowly towards the circle
     if (t && !end && load < .45 && t.dist < 1100 && t.ang < .3 && this.offLead(t) < .14) { this.leadOf(t, c).sub(p.pos).normalize().applyQuaternion(q1.copy(p.q).invert()); const k = 1 - load / .45; yaw += clamp(-c.x * 2, -.14, .14) * k; pitch += clamp(c.y * 2, -.14, .14) * k; }

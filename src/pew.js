@@ -19,6 +19,9 @@ export const SHIP_VOICES = {
   stormcrow: { hi: 2200, lo: 150, t0: .04, d: .25, wave: 2, mouth: [3100, 560, .66], body: [96, .46], p: .62, dirt: 1.6, two: [1.5, .034, .42], echo: [.0145, .46], step: [1, .944, 1.06, .89] },   // deep double beat: "pa-pow, pa-pow"
   mirador: { hi: 5600, lo: 640, t0: .038, d: .27, wave: 0, fm: [3.01, 1.1], mouth: [8200, 2100, .3], body: [260, .1], p: .28, echo: [.0071, .62], dirt: 1, step: [1, 1.122, 1.26] },    // polished chrome: it rings
   sickle: { hi: 3500, lo: 250, t0: .032, d: .18, wave: 3, mouth: [5000, 900, .5], body: [140, .34], p: .55, dirt: 1.4, echo: [.0098, .38], step: [1.19, 1, .84] },                                // snappy, three falling notes: "pew, pew, pow"
+  firebrand: { hi: 2950, lo: 175, t0: .027, d: .17, wave: 1, mouth: [4100, 620, .7], body: [118, .42], p: .72, dirt: 2.5, echo: [.0108, .36], step: [1, .89, 1.12, .84] },                              // hoarse and quick: "prow, prow"
+  longjaw: { hi: 1750, lo: 70, t0: .046, d: .32, wave: 2, fm: [.5, .5], mouth: [2600, 380, .7], body: [58, .75], p: .8, dirt: 2.4, two: [.5, .018, .75], echo: [.024, .46], step: [1, .89] },          // two cannons with a long barrel: "pwoww"
+  martlet: { hi: 5000, lo: 520, t0: .025, d: .15, wave: 0, fm: [1.5, .6], mouth: [6900, 1700, .5], body: [225, .14], p: .38, echo: [.0061, .4], step: [1, 1.122, 1.335, 1.122] },                     // it chirps: "pyip, pyip"
   skimmer: { hi: 3000, lo: 520, t0: .045, d: .2, wave: 0, fm: [1.5, .5], mouth: [3600, 1300, .6], body: [210, .3], p: .36, wob: [22, .06], echo: [.0088, .5], step: [1, 1.189, 1.06] },                                // a boat with a borrowed gun: round and wet, "pwip, pwip"
   turncoat: { hi: 4100, lo: 330, t0: .058, d: .24, wave: 0, mouth: [5600, 1500, .5], body: [180, .16], p: .42, echo: [.0113, .42], dirt: 1.3, step: [1, 1.09] },                            // a long, smooth "peeew"
 };
