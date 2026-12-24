@@ -17,8 +17,8 @@ export const SHIP_VOICES = {
   halberd: { hi: 2700, lo: 85, t0: .036, d: .26, fm: [.5, .7], mouth: [3800, 460, .72], body: [68, .6], dirt: 3, two: [.5, .012, .7], echo: [.021, .42], step: [1, .94, .89] },   // big guns, two at once
   heron: { hi: 2500, lo: 300, t0: .05, d: .24, wave: 0, fm: [2, .8], mouth: [3400, 900, .55], wob: [31, .05], body: [140, .3], echo: [.0125, .5], step: [1, 1.06] },               // round and warm, a little wobble
   mirador: { hi: 5600, lo: 640, t0: .038, d: .27, wave: 0, fm: [3.01, 1.1], mouth: [8200, 2100, .3], body: [260, .1], p: .28, echo: [.0071, .62], dirt: 1, step: [1, 1.122, 1.26] },    // polished chrome: it rings
-  sickle: { hi: 3500, lo: 170, t0: .024, d: .2, wave: 2, fm: [1.41, 1.4], mouth: [4400, 680, .8], body: [120, .28], dirt: 3.4, echo: [.0062, .55], two: [1.06, .021, .6], step: [1, .9] },    // a snarl, twice in one shot
-  turncoat: { hi: 2950, lo: 240, t0: .05, d: .25, wave: 1, fm: [1.5, 1.9], mouth: [5200, 1300, .84], body: [170, .2], p: .62, echo: [.0046, .6], dirt: 2.4, wob: [58, .07], step: [1, .98] },   // stolen guns that still screech like theirs
+  sickle: { hi: 3500, lo: 250, t0: .032, d: .18, wave: 3, mouth: [5000, 900, .5], body: [140, .34], p: .55, dirt: 1.4, echo: [.0098, .38], step: [1.19, 1, .84] },                                // snappy, three falling notes: "pew, pew, pow"
+  turncoat: { hi: 4100, lo: 330, t0: .058, d: .24, wave: 0, mouth: [5600, 1500, .5], body: [180, .16], p: .42, echo: [.0113, .42], dirt: 1.3, step: [1, 1.09] },                            // a long, smooth "peeew"
 };
 // The laser you fit changes the word, the ship keeps its accent.
 export const LASER_VOICES = {
@@ -30,18 +30,18 @@ export const LASER_VOICES = {
 };
 // Everyone else. Same recipe, never the same sound as yours.
 export const FOE_VOICES = {
-  shrike: { hi: 2300, lo: 330, t0: .055, d: .23, wave: 1, fm: [1.5, 2.2], mouth: [4400, 1500, .86], body: [190, .12], wob: [66, .09], dirt: 2.6, echo: [.0043, .62] },   // ball fighter: a screech
-  talon: { hi: 3900, lo: 480, t0: .03, d: .16, wave: 3, fm: [1.5, 1.5], mouth: [6000, 1900, .82], body: [240, .1], dirt: 2.4, echo: [.0037, .58] },                       // interceptor: sharper, faster
-  mauler: { hi: 1500, lo: 105, t0: .055, d: .32, wave: 2, fm: [1, 1.4], mouth: [2300, 460, .8], body: [74, .5], dirt: 2.6, echo: [.0148, .46] },                          // bomber: "bwow"
-  warden: { hi: 3100, lo: 230, t0: .042, d: .25, wave: 1, fm: [2.5, 1.8], mouth: [5000, 1000, .78], body: [130, .35], dirt: 2.2, two: [.749, .016, .6], echo: [.0061, .6] },   // elite: two notes that do not agree
-  brute: { hi: 2100, lo: 140, t0: .03, d: .21, wave: 2, fm: [.5, 1.7], mouth: [2900, 740, .84], body: [105, .36], p: .8, dirt: 4, echo: [.0108, .4] },                    // clan raider: rough, home made
-  locust: { hi: 5200, lo: 900, t0: .02, d: .1, wave: 2, fm: [3.3, 1.2], mouth: [6800, 2600, .7], body: [300, .05], p: .35, dirt: 2.2, echo: [.0029, .5] },                // small and nasty: "tyew"
-  vesper: { hi: 4300, lo: 150, t0: .05, d: .34, wave: 1, fm: [1.5, 2.4], mouth: [7000, 760, .84], body: [90, .3], dirt: 2.6, two: [.667, .024, .7], echo: [.0055, .68] },
-  rake: { hi: 3700, lo: 190, t0: .028, d: .24, wave: 2, fm: [1.41, 1.7], mouth: [5000, 760, .84], body: [110, .32], dirt: 3.6, two: [1.19, .028, .7], echo: [.0082, .6] },
-  hunter: { hi: 3300, lo: 120, t0: .026, d: .28, wave: 3, fm: [.75, 1.6], mouth: [5600, 560, .86], body: [80, .42], p: .9, dirt: 3.2, two: [.5, .034, .8], echo: [.0118, .62] },
-  sentry: { hi: 1750, lo: 260, t0: .038, d: .2, wave: 2, mouth: [2600, 1000, .84], body: [150, .3], dirt: 2, echo: [.019, .5] },
-  turret: { hi: 1650, lo: 150, t0: .046, d: .28, wave: 1, fm: [1, 1.2], mouth: [2700, 600, .72], body: [92, .45], p: .7, dirt: 2.4, echo: [.0235, .44] },
-  clangun: { hi: 1450, lo: 190, t0: .03, d: .24, wave: 2, fm: [.5, 1.8], mouth: [2300, 720, .84], body: [100, .4], p: .85, dirt: 4, echo: [.0172, .46] },                 // clan turret: a junkyard cannon
+  shrike: { hi: 2600, lo: 330, t0: .05, d: .2, wave: 1, fm: [2, .5], mouth: [4300, 1300, .64], body: [190, .14], dirt: 1.7, echo: [.0078, .44] },                                      // ball fighter: a hollow "pyow"
+  talon: { hi: 4000, lo: 480, t0: .03, d: .15, wave: 3, fm: [2, .4], mouth: [5800, 1700, .6], body: [240, .1], dirt: 1.6, echo: [.0067, .42] },                                       // interceptor: sharper, faster
+  mauler: { hi: 1500, lo: 105, t0: .055, d: .3, wave: 2, fm: [1, .5], mouth: [2300, 460, .7], body: [74, .5], dirt: 2, echo: [.0148, .44] },                                         // bomber: "bwow"
+  warden: { hi: 3100, lo: 230, t0: .042, d: .23, wave: 1, fm: [2, .5], mouth: [4800, 950, .62], body: [130, .35], dirt: 1.7, two: [.749, .03, .65], echo: [.0104, .44] },             // elite: two notes, a fourth apart
+  brute: { hi: 2100, lo: 140, t0: .03, d: .2, wave: 2, fm: [.5, .7], mouth: [2900, 740, .68], body: [105, .4], p: .8, dirt: 2.2, echo: [.0128, .4] },                                 // clan raider: rough, home made
+  locust: { hi: 5200, lo: 900, t0: .02, d: .1, wave: 0, fm: [2, .5], mouth: [6800, 2600, .5], body: [300, .05], p: .35, dirt: 1.4, echo: [.0053, .38] },                              // small and nasty: "tyew"
+  vesper: { hi: 4300, lo: 150, t0: .05, d: .3, wave: 1, fm: [2, .5], mouth: [6400, 760, .62], body: [90, .35], dirt: 1.8, two: [.667, .036, .75], echo: [.0119, .5] },
+  rake: { hi: 3700, lo: 190, t0: .028, d: .21, wave: 2, fm: [2, .5], mouth: [4900, 760, .64], body: [110, .35], dirt: 2, two: [1.26, .034, .75], echo: [.0109, .44] },
+  hunter: { hi: 3300, lo: 120, t0: .026, d: .25, wave: 3, fm: [.5, .6], mouth: [5200, 560, .66], body: [80, .5], p: .9, dirt: 2, two: [.5, .04, .85], echo: [.0136, .46] },
+  sentry: { hi: 1750, lo: 260, t0: .038, d: .2, wave: 2, mouth: [2600, 1000, .7], body: [150, .3], dirt: 1.7, echo: [.019, .46] },
+  turret: { hi: 1650, lo: 150, t0: .046, d: .28, wave: 1, fm: [1, .5], mouth: [2700, 600, .68], body: [92, .45], p: .7, dirt: 1.9, echo: [.0235, .44] },
+  clangun: { hi: 1450, lo: 190, t0: .03, d: .23, wave: 2, fm: [.5, .7], mouth: [2300, 720, .7], body: [100, .45], p: .85, dirt: 2.2, echo: [.0172, .44] },                             // clan turret: a junkyard cannon
   heavy: { hi: 1050, lo: 48, t0: .085, d: .62, wave: 1, fm: [.5, 2], mouth: [1900, 230, .74], body: [46, 1.5], p: .9, dirt: 3, two: [.66, .02, .6], echo: [.034, .5], vol: 1.25 },
   ourA: { lo: 260, d: .17, body: [170, .2] }, ourB: { hi: 4500, lo: 460, t0: .021, d: .12, wave: 3, mouth: [6200, 1600, .5], body: [230, .1], echo: [.0055, .36] },
   gunner: { hi: 2600, lo: 340, t0: .02, d: .12, wave: 2, mouth: [3600, 1100, .6], body: [160, .3], p: .7, echo: [.0125, .36] },
