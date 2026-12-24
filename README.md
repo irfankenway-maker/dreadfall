@@ -4,7 +4,7 @@ A starfighter game for phones, computers and the Steam Deck. Fly with the Lanter
 
 - Ten story missions, and Seven Jumps, a run of random battles in random space
 - Nine ships, five laser types, eleven special weapons, thirty-eight ship parts
-- Great Battles: long battles in five acts, playable from the start. The Siege of Ovandis (a fleet battle), the Sunmill (a canyon of star fire and a very large wheel) and the Long Tide (a sea that goes out, giant sliding shells, a tow cable full of lightning, and the wave that comes back)
+- Great Battles: long battles in five acts, playable from the start. The Siege of Ovandis (a fleet battle), the Sunmill (a canyon of star fire and a very large wheel), the Long Tide (a sea that goes out, giant sliding shells, a tow cable full of lightning, and the wave that comes back), the Night Loom (a ship that weaves darkness round a planet, fought from the outside in) and the Singing Ice (a frozen sea, machines that fall through it when you melt the ice in front of them, and what sings underneath)
 - Five threat levels for every mission you have won, each harder and with better parts
 - Lasers, explosions and engines light up everything around them
 

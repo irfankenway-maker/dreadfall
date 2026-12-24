@@ -215,6 +215,7 @@ h2{font-weight:600;font-size:clamp(56px,18vh,96px);line-height:.78;letter-spacin
 #gT,#gW,#gP,#gL,#gG{animation:inL .45s var(--e) backwards}#gP{animation-delay:.07s}#gG{animation-delay:.12s}#gL{animation-delay:.16s}.pad #fronts button:focus{outline:0;box-shadow:inset 0 0 0 4px var(--light)}
 #great h2{font-size:clamp(36px,10.6vh,62px);line-height:1}
 @media (max-height:499px){#fronts{gap:6px;width:min(43%,370px)}#fronts button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:41px;padding:4px 13px 4px 48px;white-space:nowrap}#fronts button::before{width:29px;height:29px;margin-top:-14.5px}#fronts b{font-size:21px}#fronts small{font-size:16px}#gActs{display:flex;align-items:center;gap:0;margin:2px 0}#gActs li{font-size:0;width:22px;height:20px;padding:0}#gActs li::before{top:5px;left:0}#gActs li+li::after{left:-10px;top:10px;bottom:auto;width:9px;height:1.5px}#gActs .now{font-size:19px;width:auto;padding:0 12px 0 18px;line-height:21px}}
+@media (max-height:399px){#fronts{gap:5px;top:calc(var(--st) + 4px)}#fronts button{min-height:37px;padding-block:2px}#fronts button::before{width:27px;height:27px;margin-top:-13.5px}}
 @media (min-height:600px){#gP{font-size:25px}#gActs li{font-size:23px;padding-left:34px}#gW,#gG,#gL{font-size:22px}#fronts b{font-size:29px}#fronts small{font-size:21px}#great .card{gap:12px}}
 @media (max-height:370px){#gP{font-size:17px;line-height:1.1}#great .card{gap:4px}#gG{font-size:16px}#gLv p{display:none}}
 .solo :is(#orderBtn,#wingT,#dpad,#orders){display:none!important}
