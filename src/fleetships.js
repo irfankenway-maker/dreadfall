@@ -7,7 +7,7 @@ const oct = (z, w, h, y = 0, x = 0, k = .45) => ({ z, p: [[x - w * k, y + h], [x
 // one piece of a ring that stands across the ship, between two angles
 const arc = (z, r0, r1, a0, a1, y = 0) => { const q = (r, t) => [Math.cos(t) * r, y + Math.sin(t) * r]; return { z, p: [q(r1, a1), q(r1, a0), q(r0, a0), q(r0, a1)] }; };
 
-export const CUTS = { basket: 0, collar: 0, cistern: 0, bastion: 0, vigil: 0, crown: -60 };
+export const CUTS = { basket: 0, collar: 0, cistern: 0, bastion: 0, vigil: 0, crown: -60, loom: 0, spool: 0, spindle: 0 };
 const hoopOf = (b, z0, z1, r0, r1, n, C) => { for (let i = 0; i < n; i++) b.block(arc(z0, r0, r1, i / n * Math.PI * 2, (i + 1) / n * Math.PI * 2), arc(z1, r0, r1, i / n * Math.PI * 2, (i + 1) / n * Math.PI * 2), C[i % C.length]); };
 export const MORE = {
   // A collar that holds the stream of star fire on its way to the mill: a hoop with claws, and two generators on top and bottom.

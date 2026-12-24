@@ -14,7 +14,7 @@ const disc = (z, r, n = 12, x = 0, y = 0) => ({ z, p: Array.from({ length: n }, 
 const ringed = (h, z0, z1, r0, r1, n, c, alt = c, from = 0, to = T) => { for (let i = 0; i < n; i++) { const t0 = from + (to - from) * i / n, t1 = from + (to - from) * (i + 1) / n; h.block(arc(z0, r0, r1, t0, t1), arc(z1, r0, r1, t0, t1), i % 2 ? alt : c); } };
 
 export const WHEEL = { n: 8, r: 520, pin: 300, sail: .2, axle: 420 };
-const SHAPES = {
+export const SHAPES = {
   // A mill wheel with eight sails and a bowl of fire at the end of each arm. It turns about its own z axis.
   wheel(h, L) {
     const { n, r, sail } = WHEEL, g = rng(9); h.block(disc(-64, 62), disc(-44, 88), B3).block(disc(-44, 88), disc(44, 88), B1).block(disc(44, 88), disc(64, 62), B3); ringed(h, -22, 22, 196, 214, 32, B2, VG); ringed(h, -34, 34, r - 40, r - 12, 48, B1, B2); ringed(h, -20, 20, r - 12, r, 48, B4);
@@ -45,12 +45,12 @@ const SHAPES = {
   stack(h, L) { h.block(rect(-34, 34, -150, 60), rect(34, 34, -150, 60), B2).block(trap(-26, 18, 170, 30, 60), trap(26, 18, 170, 30, 60), B1).block(rect(-24, 24, 170, 184), rect(24, 24, 170, 184), B3); for (const z of [-35, 35]) for (let k = 0; k < 4; k++) L.lamp.push(new THREE.BoxGeometry(34, 5, 2).translate(0, -40 + k * 26, z)); return 240; },
 };
 export const PINS = [Math.PI / 2, Math.PI * 7 / 6, Math.PI * 11 / 6];
-const shape = (kind) => (cache[kind] ||= (() => { const h = new Hull(1e6), L = { lamp: [], fire: [] }, r = SHAPES[kind](h, L); const j = (l) => (l.length ? merge(l.map((g) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); return g; })) : null); return { geo: h.geometry(0), solids: h.solids, r, lamp: j(L.lamp), fire: j(L.fire) }; })());
+const shape = (kind) => (cache[kind] ||= (() => { const h = new Hull(1e6), L = { lamp: [], fire: [] }, r = SHAPES[kind](h, L); const j = (l) => (l.length ? merge(l.map((g) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); return g; })) : null); return { geo: h.geometry(0), solids: h.solids, r, lamp: j(L.lamp), fire: j(L.fire), dress: L.dress, tint: L.tint }; })());
 
 // Something solid that may move. `tick(dt, game, this)` moves it.
 export class Works {
   constructor(g, kind, pos, o = {}) {
-    const S = shape(kind); this.kind = kind; this.s = o.scale || 1; this.solids = S.solids; this.r = S.r * this.s; this.R0 = S.r; this.g = new THREE.Group(); this.mat = hullMat({ lamp: '#ffc070' }); const m = new THREE.Mesh(S.geo, this.mat); m.castShadow = m.receiveShadow = true; this.g.add(m); if (S.lamp) this.g.add(new THREE.Mesh(S.lamp, glow(LAMP))); if (S.fire) this.g.add((this.bowls = new THREE.Mesh(S.fire, glow(HEART))));
+    const S = shape(kind); this.kind = kind; this.s = o.scale || 1; this.solids = S.solids; this.r = S.r * this.s; this.R0 = S.r; this.g = new THREE.Group(); this.mat = hullMat({ lamp: o.lamp || '#ffc070' }); const m = new THREE.Mesh(S.geo, this.mat); m.castShadow = m.receiveShadow = true; this.g.add(m); if (S.lamp) this.g.add(new THREE.Mesh(S.lamp, glow(S.tint?.[0] || LAMP))); if (S.fire) this.g.add((this.bowls = new THREE.Mesh(S.fire, glow(S.tint?.[1] || HEART)))); S.dress?.(this.g);
     this.pos = this.g.position; this.pos.copy(pos); this.home = this.pos.clone(); this.g.scale.setScalar(this.s); this.base = Q().setFromEuler(new THREE.Euler(0, o.yaw || 0, 0)); this.ang = o.ang || 0; this.w = o.turn || 0; this.vel = V(); this.still = this.live = true; this.inv = new THREE.Matrix4(); this.tick = o.tick; this.t = o.ph || 0; this.sync(); g.scene.add(this.g); g.blocks.push(this);
   }
   sync() { this.g.quaternion.copy(this.base).multiply(q1.setFromAxisAngle(Zed, this.ang)); this.g.updateMatrixWorld(true); this.inv.copy(this.g.matrixWorld).invert(); }
