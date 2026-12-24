@@ -19,3 +19,4 @@ lab.tick = (n, skill = 1, dt = 1 / 60, fx = true) => { const g = lab.g; for (let
 lab.shot = () => { const g = lab.g; cam.updateMatrixWorld(); g.space.update(.016, cam, g.p.vel, g.p.pos); settle(cam); const u = post.last.uniforms; g.space.sunSeen(cam, null, u.sun.value); u.sunC.value.copy(g.space.sunC); post.begin(); r.render(sc, cam); post.end(); wipe(); };
 import * as GL_ from './gleaner.js'; lab.G = GL_;
 import * as W_ from './wave.js'; lab.W = W_;
+import * as L_ from './loom.js'; lab.L = L_; import * as M_ from './mill.js'; lab.M = M_;

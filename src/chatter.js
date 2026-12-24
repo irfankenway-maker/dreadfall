@@ -901,6 +901,13 @@ P: Foot down, love! She is catching you up!
 J: Water! Water water water!
 R: Full speed, Spark. The sea does not get tired.
 P: A bit quicker, dear. You will get the seats wet.`,
+  getout_loom: `
+O: The hall is folding up behind you. Faster!
+N: Run! It comes down like a sock being pulled off!
+J: It is eating the lamps! It is eating the LAMPS!
+R: Full speed, Spark. Do not count the walls.
+I: Not the good beams! Those were level!
+B: Everything behind you is now much smaller. Keep going.`,
   hooked: `
 P: Got it! Mind it does not swing.
 O: Buoy on the cable. Now find a crown to throw it at.
@@ -946,6 +953,6 @@ export const TALK = Object.fromEntries(Object.entries(T).map(([k, s]) => [k, s.t
 // The Dominion names its pilots after what is left when a light goes out. Raiders name themselves.
 export const ASHES = ['Cinder', 'Soot', 'Umber', 'Slate', 'Pitch', 'Murk', 'Gloom', 'Ash', 'Tar', 'Flint', 'Smoke', 'Clinker'];
 export const RAIDERS = ['Two-Teeth', 'Barnacle', 'Old Nan', 'Crowbar', 'Thimble', 'Gristle', 'Spoons', 'Lucky Pat', 'Dent', 'Weevil', 'Patches', 'Uncle Bolt', 'Mudlark', 'Ratchet'];
-export const NAMES = { O: 'Sorrel', J: 'Moth', B: 'Kettle', R: 'Vane', T: 'Marigold', C: 'Dominion Control', A: 'Admiral Crane', M: 'Vesper', Q: 'Jessamy Rake', X: 'Courier', P: 'Auntie Pim', U: 'Harbourmaster' };
+export const NAMES = { O: 'Sorrel', J: 'Moth', B: 'Kettle', R: 'Vane', T: 'Marigold', C: 'Dominion Control', A: 'Admiral Crane', M: 'Vesper', Q: 'Jessamy Rake', X: 'Courier', P: 'Auntie Pim', U: 'Harbourmaster', I: 'Thrum', N: 'Pell' };
 export const POOLS = { H: ['Hearth bridge', 'Hearth deck'], L: ['Torch Two', 'Flare Six', 'Ember One', 'Taper Four'], S: ['Dominion bridge', 'Dominion gunnery'], K: ['Depot crew', 'Dock crew'], Y: ['Quiet Harvest', 'Second Lantern', 'Tin Whistle', 'Old Promise', 'Kind Regards', 'Long Table'] };
 export const OURS = new Set(['Y', 'P', 'O', 'J', 'B', 'R', 'w', 'v', 'H', 'L', 'T', 'Q']);
