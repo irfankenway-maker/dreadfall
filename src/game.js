@@ -58,6 +58,8 @@ export class Game {
     let m = 1e9; for (const S of [this.caps, this.blocks]) for (const s of S) { if (s.dead || s.arr || s.ghost) continue; const d = v.distanceTo(s.pos) - s.r; if (d > 200 || d > m) { m = Math.min(m, Math.max(d, 1)); continue; } const g = s.gap(v.x, v.y, v.z, out ? n : null); if (g < m) { m = g; out?.copy(n); } }
     if (this.land && v.y < 420) { const g = this.land.gap(v.x, v.y, v.z, out ? n : null); if (g < m) { m = g; out?.copy(n); } } if (rocks && this.space) { HIT.o = null; const g = this.space.gap(v.x, v.y, v.z, HIT); if (g < m) { m = g; if (out && HIT.o) out.set(v.x - HIT.o.x, v.y - HIT.o.y, v.z - HIT.o.z).normalize(); } } return m;
   }
+  // How much war there is around you, 0 to 1: the fleets, the duels, the fighters and the bolts in the air. The sound of the battlefield follows it.
+  get war() { const alone = this.mission.solo || this.gliding; let n = 0; for (const d of this.foes) if (!d.part && d.dist < 2200) n++; const k = (this.armada ? .5 : 0) + Math.min(.24, (this.duels?.length || 0) * .06) + Math.min(.3, n * .035) + Math.min(.24, this.bullets.length * .004) + (this.armies?.length ? .25 : 0); this.warK = (this.warK || 0) + (clamp(k * (alone ? .3 : 1), 0, 1) * (this.result ? .4 : 1) - (this.warK || 0)) * .02; return this.warK; }
   // Can one see the other? Steps along the line by the distance to the nearest hull or rock.
   sees(f, t, slack = 14) { c.subVectors(t, f); const L = c.length(); c.divideScalar(L); let s = 8; for (let i = 0; i < 44 && s < L - slack; i++) { a.copy(f).addScaledVector(c, s); const g = this.gapAt(a, null); if (g < .4) return false; s += Math.max(g, 7); } return true; }
 

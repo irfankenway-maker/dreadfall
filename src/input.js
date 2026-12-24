@@ -1,6 +1,6 @@
 // Left half of the screen is a floating stick; the right side has the missile, special, target and throttle. Keyboard works too.
 export const input = { x: 0, y: 0, fire: false, boost: false, brake: false, missile: false, special: false, flare: false, skill: false, next: false, watch: false, zoom: false, turbo: false, active: false, thr: 1, brk: 1, hard: false };   // thr and brk: how far the throttle is pushed; hard: braking all the way, for a drift
-export const settings = Object.assign({ pull: true, expert: false, autogun: true, padgun: false, help: true, sens: 1, cockpit: false, level: 'normal', speed: 'throttle', fps: 120, bright: 1, light: 'glow', shake: true, sound: true, music: true, chat: true, buzz: true, selfup: true }, JSON.parse(localStorage.getItem('rednova-settings') || '{}'));
+export const settings = Object.assign({ pull: true, expert: false, autogun: true, padgun: false, help: true, sens: 1, cockpit: false, level: 'normal', speed: 'throttle', fps: 120, bright: 1, light: 'glow', shake: true, sound: true, music: true, fx: 1, song: 1, chat: true, buzz: true, selfup: true }, JSON.parse(localStorage.getItem('rednova-settings') || '{}'));
 // Lasers fire by themselves on a touch screen and a keyboard. On a controller they wait for the trigger, unless you choose otherwise.
 export const mode = { pad: false }, gunKey = () => (mode.pad ? 'padgun' : 'autogun'), auto = () => settings[gunKey()];
 export const saveSettings = () => localStorage.setItem('rednova-settings', JSON.stringify(settings));
