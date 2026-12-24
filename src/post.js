@@ -14,11 +14,11 @@ export class Post {
       void main(){ vec2 d = u - .5; vec3 c;
         if (warp > .003) { float w = warp * dot(d, d) * .045; c = vec3(texture2D(t, u - d * w).r, texture2D(t, u).g, texture2D(t, u + d * w).b); } else c = texture2D(t, u).rgb;
         c += texture2D(b, u).rgb * glow;
-        if (sun.z > .002) { vec2 s = (u - sun.xy) * vec2(asp, 1.); float r = length(s); c += sunC * sun.z * (.34 * exp(-abs(s.y) * 95.) * exp(-abs(s.x) * 2.6) + .10 * exp(-r * 3.4));
+        if (sun.z > .002) { vec2 s = (u - sun.xy) * vec2(asp, 1.); float r = length(s); c += sunC * sun.z * (.5 * exp(-abs(s.y) * 95.) * exp(-abs(s.x) * 2.6) + .17 * exp(-r * 3.2));
           vec2 g = vec2(1.) - u - (u - .5) * 0.; for (int i = 0; i < 3; i++) { float k = i == 0 ? -.35 : i == 1 ? -.8 : -1.35; vec2 q = (u - .5 - (sun.xy - .5) * k) * vec2(asp, 1.); float R = i == 1 ? .035 : .075, e = length(q); c += sunC.bgr * sun.z * .035 * smoothstep(R, R * .82, e) * (.5 + .5 * smoothstep(0., R, e)); } }
-        c = aces(c * expo * tint); c = pow(c, vec3(1. / 2.2)); c = clamp(mix(vec3(dot(c, vec3(.3, .55, .15))), c, 1.02), 0., 1.); float v = dot(d, d); c *= 1. - v * .34; c = mix(c, hurt, clamp((v * 2.6 - .25) * fade, 0., .8));
+        c = aces(c * expo * tint); c = pow(c, vec3(1. / 2.2)); c = clamp(mix(vec3(dot(c, vec3(.3, .55, .15))), c, 1.07), 0., 1.); float v = dot(d, d); c *= 1. - v * .34; c = mix(c, hurt, clamp((v * 2.6 - .25) * fade, 0., .8));
         float n = fract(sin(dot(gl_FragCoord.xy + time, vec2(12.9898, 78.233))) * 43758.5453); gl_FragColor = vec4(c + (n - .5) / 170., 1.); }`,
-      { t: T(), b: T(), glow: { value: .5 }, expo: { value: 1.05 }, fade: { value: 0 }, warp: { value: 0 }, asp: { value: 2 }, time: { value: 0 }, sun: { value: new THREE.Vector4() }, sunC: { value: new THREE.Color(1, .9, .7) }, tint: { value: new THREE.Color(1, 1, 1) }, hurt: { value: new THREE.Color(.75, .02, .03) } });
+      { t: T(), b: T(), glow: { value: .68 }, expo: { value: 1.05 }, fade: { value: 0 }, warp: { value: 0 }, asp: { value: 2 }, time: { value: 0 }, sun: { value: new THREE.Vector4() }, sunC: { value: new THREE.Color(1, .9, .7) }, tint: { value: new THREE.Color(1, 1, 1) }, hurt: { value: new THREE.Color(.75, .02, .03) } });
     this.levels = 5; this.samples = 4; this.size = new THREE.Vector2();
   }
   set(samples, levels) { if (samples === this.samples && levels === this.levels) return; this.samples = samples; this.levels = levels; this.W = 0; }

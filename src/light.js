@@ -19,7 +19,7 @@ const BODY = `
   { vec3 dV = normalize(vViewPosition); float dR = clamp(roughnessFactor, .12, 1.); vec3 dD = diffuseColor.rgb * (1. - metalnessFactor * .55), dS = vec3(0.);
     for (int i = 0; i < ${LIGHTS}; i++) { if (i >= dlN) break; vec3 d = dlP[i].xyz + vViewPosition; float q = dot(d, d), a = 1. - q * dlP[i].w; if (a <= 0.) continue; a *= a; d *= inversesqrt(q + .01);
       float s = pow(max(dot(normal, normalize(d + dV)), 0.), mix(70., 5., dR)) * (1.15 - dR); dS += dlC[i].rgb * a * (dD * (max(dot(normal, d), 0.) * .9 + .1) + s * .6); }
-    outgoingLight += dS; float rm = pow(1. - max(dot(normal, dV), 0.), 3.); vec3 wn = camR * normal; vec3 av = textureLod(skyC, wn, 7.).rgb; av = mix(vec3(dot(av, vec3(.33))), av, .7); outgoingLight += (dD * .9 + .03) * (av * .9 + vec3(.03, .034, .046)) + (rm * .55) * textureLod(skyC, camR * reflect(-dV, normal), 5.).rgb + rm * vec3(.022, .026, .036); }
+    outgoingLight += dS; float rm = pow(1. - max(dot(normal, dV), 0.), 3.); vec3 wn = camR * normal; vec3 av = textureLod(skyC, wn, 7.).rgb; av = mix(vec3(dot(av, vec3(.33))), av, .7); outgoingLight += (dD * .9 + .03) * (av * .9 + vec3(.03, .034, .046)) + (rm * .7) * textureLod(skyC, camR * reflect(-dV, normal), 5.).rgb + rm * vec3(.022, .026, .036); }
   if (haze > 0.) { float hD = length(vViewPosition) * haze, hK = 1. - exp(-hD * hD); outgoingLight = mix(outgoingLight, textureLod(skyC, camR * -vViewPosition, 4.).rgb * 1.15, hK); }
   #include <opaque_fragment>`;
 // Turns a standard material into one that takes part in all this. `also` can add more to the shader.
