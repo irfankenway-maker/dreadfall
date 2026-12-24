@@ -9,16 +9,17 @@ const shapes = {}; function shape(kind) { if (shapes[kind]) return shapes[kind];
 
 export class Hud {
   constructor(cv) { this.cv = cv; this.x = cv.getContext('2d'); }
-  size(w, h, box) { const d = Math.min(devicePixelRatio || 1, 2), k = d / (devicePixelRatio || 1); this.w = w; this.h = h; this.cv.width = box ? Math.round(box[0] * k) : w * d; this.cv.height = box ? Math.round(box[1] * k) : h * d; this.x.setTransform(d, 0, 0, d, 0, 0); this.box = null; }
+  // On the Steam Deck everything is drawn a little smaller, as the play layer is in style.css.
+  size(w, h, box) { const d = Math.min(devicePixelRatio || 1, 2), k = d / (devicePixelRatio || 1), z = (this.z = document.body.matches('.desk.pad') ? .78 : 1); this.w = w / z; this.h = h / z; this.cv.width = box ? Math.round(box[0] * k) : w * d; this.cv.height = box ? Math.round(box[1] * k) : h * d; this.x.setTransform(d * z, 0, 0, d * z, 0, 0); this.box = null; }
   clear() { this.x.clearRect(0, 0, this.w, this.h); }
   proj(p, cam) { v.copy(p).project(cam); f.copy(p).applyMatrix4(cam.matrixWorldInverse); return { x: (v.x * .5 + .5) * this.w, y: (-v.y * .5 + .5) * this.h, back: f.z > 0 }; }
   draw(g, cam) {
     const c = this.x, { w, h } = this, t = g.t; this.clear(); if (g.dead) return; this.touch = !document.body.classList.contains('pad'); c.lineCap = 'round'; c.lineJoin = 'round'; c.textAlign = 'center';
     const stroke = (col, lw) => { c.strokeStyle = INK; c.lineWidth = lw + 2; c.stroke(); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); }, p = g.p, T = g.target, hot = g.locked, col = hot ? FOE : MARK;
     // the sight, with the heat of the lasers in an arc beside it
-    const s = this.proj(v.copy(p.fwd).multiplyScalar(520).add(p.pos).clone(), cam); this.sight = s;
+    const on = g.onIt, near = T && T.dist < g.C.reach * g.M.reach ? Math.max(120, T.dist) : 520; this.far += (near - (this.far ||= 520)) * .12; const s = this.proj(v.copy(p.fwd).multiplyScalar(this.far).add(p.pos).clone(), cam); this.sight = s;
     if (!g.result && !s.back) {
-      c.beginPath(); for (const a of [0, 1, 2, 3]) { const x = Math.cos(a * TAU / 4 + TAU / 8), y = Math.sin(a * TAU / 4 + TAU / 8), k = g.firing ? 2 : 0; c.moveTo(s.x + x * (6 + k), s.y + y * (6 + k)); c.lineTo(s.x + x * (11 + k), s.y + y * (11 + k)); } stroke(LIGHT, 1.6);
+      c.beginPath(); for (const a of [0, 1, 2, 3]) { const x = Math.cos(a * TAU / 4 + TAU / 8), y = Math.sin(a * TAU / 4 + TAU / 8), k = g.firing ? 2 : 0; c.moveTo(s.x + x * (6 + k), s.y + y * (6 + k)); c.lineTo(s.x + x * (11 + k), s.y + y * (11 + k)); } stroke(on ? g.C.tint : LIGHT, on ? 2.6 : 1.6);
       c.beginPath(); c.arc(s.x, s.y, 1.4, 0, TAU); c.fillStyle = g.aimed ? FOE : LIGHT; c.fill(); if (g.aimed) { c.beginPath(); c.arc(s.x, s.y, 15, 0, TAU); stroke(FOE, 2); }
       if (g.hitT > 0) { const r = 7 + 7 * (1 - g.hitT / .16); c.beginPath(); for (const a of [-1, 1]) for (const b of [-1, 1]) { c.moveTo(s.x + a * r, s.y + b * r); c.lineTo(s.x + a * (r + 5), s.y + b * (r + 5)); } stroke('#ffd08a', 2.4); }
       const H = g.heat; if (H > .04) { const a0 = TAU * .36, a1 = TAU * .64; c.lineCap = 'butt'; c.globalAlpha = .35; c.beginPath(); c.arc(s.x, s.y, 24, a0, a1); stroke(LIGHT, 3); c.globalAlpha = g.over ? .5 + .5 * Math.sin(t * 20) : 1; c.beginPath(); c.arc(s.x, s.y, 24, a1 - (a1 - a0) * H, a1); c.strokeStyle = g.over || H > .85 ? FOE : H > .6 ? TASK : MARK; c.lineWidth = 3; c.stroke(); c.globalAlpha = 1; c.lineCap = 'round'; }
@@ -36,9 +37,9 @@ export class Hud {
       if (seen(q)) {
         const r = Math.max(14, Math.min(44, T.T.r * 380 / T.dist)) + e * 90 + (hot ? Math.sin(t * 14) * 1.5 : 0), k = Math.max(7, r * .45); c.globalAlpha = 1 - e * .7; c.beginPath(); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = q.x + i * r, y = q.y + j * r; c.moveTo(x, y - j * k); c.lineTo(x, y); c.lineTo(x - i * k, y); } stroke(col, 3);
         const up = q.y > h - r - 60, y = up ? q.y - r - 34 : q.y + r + 7; if (!up) tip(q.x, q.y - r - 8 - Math.abs(Math.sin(t * 4)) * 5, 9, col); this.plate(q.x, y, hot ? `Lock  ${name}` : name, col, hot, hp, cover); c.globalAlpha = 1;
-        // where to point the lasers so that the bolts meet the target
-        if (T.dist < g.C.reach * g.M.reach && !T.part && !T.T.site && !g.result) { const l = this.proj(f.copy(T.pos).addScaledVector(T.vel, T.dist / g.C.speed).clone(), cam); if (!l.back && Math.hypot(l.x - q.x, l.y - q.y) > 5) { c.beginPath(); c.arc(l.x, l.y, 5, 0, TAU); stroke(g.C.tint, 1.8); } }
       } else { const [x, y] = this.edge(q, col, 15 + Math.sin(t * 7) * 2); this.plate(x, y + 24, name, col, hot, hp, cover); }
+      // Where to point the lasers so that the bolts meet the target: put the sight inside this circle. It is as big as the help you get.
+      if (T.dist < g.C.reach * g.M.reach && !T.part && !T.T.site && !g.result && !q.back) { const l = this.proj(g.leadOf(T, f).clone(), cam); if (!l.back) { const it = on && g.gunAt === T, R = Math.max(9, (T.rad || g.D.circle) * h / 2 / Math.tan(cam.fov * Math.PI / 360)), d = Math.hypot(l.x - q.x, l.y - q.y); this.ringK = (this.ringK || 0) + ((it ? 1 : 0) - (this.ringK || 0)) * .25; if (d > R + 6) { c.globalAlpha = .55; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(l.x - (l.x - q.x) / d * R, l.y - (l.y - q.y) / d * R); stroke(g.C.tint, 1.2); c.globalAlpha = 1; } c.beginPath(); c.arc(l.x, l.y, R * (1 - this.ringK * .12), 0, TAU); if (this.ringK > .05) { c.globalAlpha = this.ringK * .2; c.fillStyle = g.C.tint; c.fill(); c.globalAlpha = 1; } stroke(g.C.tint, 1.8 + this.ringK * 1.6); } }
       if (g.lock > 0 && !hot && g.msl > 0 && !s.back && !q.back) { const k = g.lock * g.lock * (3 - 2 * g.lock), x = s.x + (q.x - s.x) * k, y = s.y + (q.y - s.y) * k, R = 9; c.beginPath(); c.moveTo(x, y - R); c.lineTo(x + R, y); c.lineTo(x, y + R); c.lineTo(x - R, y); c.closePath(); stroke(MARK, 2); }
     }
     if (!g.result) for (const d of g.seek || []) { const q = this.proj(d.pos, cam); if (q.back) continue; const k = d.sl || 0, on = k >= 1; c.beginPath(); c.arc(q.x, q.y, 7, -TAU / 4, -TAU / 4 + TAU * Math.max(.04, k)); stroke(on ? FOE : LIGHT, 2); if (on) { c.beginPath(); c.arc(q.x, q.y, 2.2, 0, TAU); c.fillStyle = FOE; c.fill(); } }
@@ -48,14 +49,14 @@ export class Hud {
   }
   // a solid slanted plate with the health of the target along its foot, and its shield above that in blue
   plate(x, y, text, col, hot, hp, cover = 0) {
-    const c = this.x; c.font = F19; const W = c.measureText(text).width / 2 + 11, m = this.box, low = !this.touch && y + 34 > this.h - 146, by = m && y + 34 > m.y && y < m.y + m.s, side = this.touch && y > this.h * .3 ? 190 : low ? 236 : 0; x = Math.max((by ? m.x + m.s : 0) + W + 8, Math.min(this.w - side - W - 8, x)); c.beginPath(); c.moveTo(x - W + 7, y); c.lineTo(x + W, y); c.lineTo(x + W, y + 15); c.lineTo(x + W - 7, y + 22); c.lineTo(x - W, y + 22); c.lineTo(x - W, y + 7); c.closePath(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); c.fillStyle = col; c.fill();
+    const c = this.x; c.font = F19; const W = c.measureText(text).width / 2 + 11, m = this.box, low = !this.touch && y + 34 > this.h - 110, by = m && y + 34 > m.y && y < m.y + m.s, side = this.touch && y > this.h * .3 ? 190 : low ? 250 : 0; x = Math.max((by ? m.x + m.s : 0) + W + 8, Math.min(this.w - side - W - 8, x)); c.beginPath(); c.moveTo(x - W + 7, y); c.lineTo(x + W, y); c.lineTo(x + W, y + 15); c.lineTo(x + W - 7, y + 22); c.lineTo(x - W, y + 22); c.lineTo(x - W, y + 7); c.closePath(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); c.fillStyle = col; c.fill();
     c.textAlign = 'center'; c.fillStyle = hot ? '#fff' : DARK; c.fillText(text, x, y + 17); if (hp < 1 || cover) { c.fillStyle = DARK; c.fillRect(x - W, y + 25, W * 2, 5); c.fillStyle = col; c.fillRect(x - W + 1, y + 26, (W * 2 - 2) * Math.max(0, hp), 3); if (cover) { c.fillStyle = '#5ab4ff'; c.fillRect(x - W + 1, y + 26, (W * 2 - 2) * cover, 3); } }
   }
   edge(q, col, s) {
     const c = this.x, cx = this.w / 2, cy = this.h / 2; let dx = q.x - cx, dy = q.y - cy; if (q.back) { dx = -dx; dy = -dy; if (Math.abs(dx) + Math.abs(dy) < 60) dy = 60; } const a = Math.atan2(dy, dx), x = cx + Math.cos(a) * this.w * (this.touch ? .22 : .27), y = cy + Math.sin(a) * this.h * .35;
     c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(s, 0); c.lineTo(-s * .7, -s); c.lineTo(-s * .2, 0); c.lineTo(-s * .7, s); c.closePath(); c.fillStyle = col; c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); c.fill(); c.restore(); return [x, y];
   }
-  place() { const key = document.body.className + this.w + 'x' + this.h; if (key === this.key && this.box) return this.box; const r = document.getElementById('mapBox').getBoundingClientRect(); if (!r.width) return null; this.key = key; return (this.box = { x: r.left, y: r.top, s: r.width }); }
+  place() { const key = document.body.className + this.w + 'x' + this.h; if (key === this.key && this.box) return this.box; const r = document.getElementById('mapBox').getBoundingClientRect(); if (!r.width) return null; this.key = key; return (this.box = { x: r.left / this.z, y: r.top / this.z, s: r.width / this.z }); }
   // The map lies in the plane of your own wings: ahead is up, and a small stalk says how far something is above or below you.
   radar(g) {
     const m = this.place(); if (!m) return; const c = this.x, S = m.s, u = Math.max(1, S / 118), p = g.p, ox = m.x + S / 2, oy = m.y + S * .62, z = this.zoom = (this.zoom || 1100) + (Math.max(1100, Math.min(2500, (g.target?.dist || 0) * 1.2)) - (this.zoom || 1100)) * .03, K = S * .62 / z, hot = !!g.inc, blink = Math.sin(g.t * 16) > -.2; iq.copy(p.q).invert();

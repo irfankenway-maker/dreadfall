@@ -5,7 +5,7 @@ window.bot = (skill = 1) => {
   if (t?.T.path || t?.type === 'pod') { const l = g.foes.filter((d) => d.type === t.type).sort((a, b) => a.dist - b.dist)[0]; if (l && l !== t && l.dist < t.dist * .7 && bot.n % 30 === 0) g.aim(t = l, true); }
   const aim = new T.Vector3(), v = new T.Vector3(); let boost = false, brake = false; const big = t && (t.part || t.T.site);
   if (t) {
-    const near = t.part ? (t.type === 'reactor' && t.ship.kind === 'station' ? 90 : 190) : t.T.site ? 160 : 110; aim.copy(t.pos).addScaledVector(t.vel, Math.min(1, t.dist / 900));
+    const near = t.part ? (t.type === 'reactor' && t.ship.kind === 'station' ? 90 : 190) : t.T.site ? 160 : 110; aim.copy(t.pos).addScaledVector(t.vel, Math.min(1, t.dist / g.C.speed));
     if (t.part && t.dist > 420) { t.out(v); aim.addScaledVector(v, Math.min(420, t.dist * .45)); }
     // The carrier's insides: line up with the front door, then straight through and out at the back.
     const inside = t.part && t.ship.kind === 'carrier' && (t.type === 'hangar' || t.type === 'reactor'); if (inside) { const S = t.ship; v.set(0, 0, -1).applyQuaternion(S.quat); const r = p.pos.clone().sub(S.pos), z = r.dot(v), off = r.addScaledVector(v, -z).length(); if (bot.lane && (z < -330 || off > 170 && z < 340)) bot.lane = false; if (!bot.lane && z > 330 && off < 50 + (z - 330) * .35) bot.lane = true; if (bot.lane) { aim.copy(z > 60 && t.dist > 40 && t.ang < .5 ? t.pos : S.pos); if (z < 90 || !(t.dist > 40 && t.ang < .5)) aim.copy(S.pos).addScaledVector(v, z - 260); } else { aim.copy(S.pos).addScaledVector(v, 620); if (z < 300 && off < 260) aim.copy(p.pos).addScaledVector(r.normalize(), 300).addScaledVector(v, 200); } bot.away = 0; boost = !bot.lane && t.dist > 500; brake = bot.lane && z > 0; }

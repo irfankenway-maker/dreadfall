@@ -62,10 +62,10 @@ export const STD = { dmg: 84, range: 1300, speed: 480, turn: 3.4, reload: 2.9, l
 // ---------------------------------------------------------------- how hard the enemy fights
 // hunt = how many more come for you at once, evade = how often they shake off a missile, foes = enemy missiles in the air at once, flare = seconds between decoys.
 export const LEVELS = {
-  free: { name: 'Free Play', about: 'Endless weapons, no clock, and nothing can bring you down.', free: true, hp: .55, hurt: .12, fire: .5, aim: .55, hunt: -1, evade: 0, foes: 1, seek: .75, extra: 0, wing: 1.2, heal: 6, lock: .35, time: 1, pay: 1, flare: 4, part: .6 },
-  easy: { name: 'Cadet', about: 'A gentle flight.', hp: .95, hurt: .85, fire: .9, aim: .9, hunt: 0, evade: 0, foes: 1, seek: 1.05, extra: 0, wing: 1, heal: 1, lock: 1, time: 1.15, pay: .8, flare: 13, part: .85 },
-  normal: { name: 'Pilot', about: 'They dodge, hunt in packs and hit hard.', hp: 1.2, hurt: 1.2, fire: 1.35, aim: 1.4, hunt: 1, evade: .26, foes: 2, seek: 1.2, extra: 1, wing: .6, heal: .55, lock: 1.25, time: 1, pay: 1, flare: 21, part: 1 },
-  ace: { name: 'Ace', about: 'For pilots who never fly straight. Pays half as much again.', hp: 1.4, hurt: 1.45, fire: 1.55, aim: 1.7, hunt: 2, evade: .38, foes: 3, seek: 1.36, extra: 2, wing: .42, heal: .3, lock: 1.45, time: .92, pay: 1.5, flare: 25, part: 1.15 },
+  free: { name: 'Free Play', about: 'Endless weapons, no clock, and nothing can bring you down.', free: true, hp: .55, hurt: .12, fire: .5, aim: .55, hunt: -1, evade: 0, foes: 1, seek: .75, extra: 0, wing: 1.2, heal: 6, circle: .07, lock: .35, time: 1, pay: 1, flare: 4, part: .6 },
+  easy: { name: 'Cadet', about: 'A gentle flight.', hp: .95, hurt: .85, fire: .9, aim: .9, hunt: 0, evade: 0, foes: 1, seek: 1.05, extra: 0, wing: 1, heal: 1, circle: .06, lock: 1, time: 1.15, pay: .8, flare: 13, part: .85 },
+  normal: { name: 'Pilot', about: 'They dodge, hunt in packs and hit hard.', hp: 1.2, hurt: 1.2, fire: 1.35, aim: 1.4, hunt: 1, evade: .26, foes: 2, seek: 1.2, extra: 1, wing: .6, heal: .55, circle: .046, lock: 1.25, time: 1, pay: 1, flare: 21, part: 1 },
+  ace: { name: 'Ace', about: 'For pilots who never fly straight. Pays half as much again.', hp: 1.4, hurt: 1.45, fire: 1.55, aim: 1.7, hunt: 2, evade: .38, foes: 3, seek: 1.36, extra: 2, wing: .42, heal: .3, circle: .034, lock: 1.45, time: .92, pay: 1.5, flare: 25, part: 1.15 },
 };
 export const ORDERS = [{ id: 'attack', name: 'Attack my target' }, { id: 'split', name: 'Pick your own targets' }, { id: 'cover', name: 'Cover me' }, { id: 'form', name: 'Form up on me' }];
 

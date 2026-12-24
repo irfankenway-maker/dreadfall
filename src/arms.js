@@ -5,7 +5,7 @@ import { STD, CANNONS, ORDERS } from './data.js';
 import { makeOurs } from './props.js';
 import { animate } from './ships.js';
 import { play } from './audio.js';
-import { input, buzz, settings } from './input.js';
+import { input, buzz, auto } from './input.js';
 
 const a = V(), b = V(), c = V(), n = V(), q1 = Q();
 const FIRE = HDR(2.4, 1.2, .4), ION = HDR(.4, .9, 2.6), GOLD = HDR(3, 1.6, .4), ALLY = HDR(3, .32, .16), WHITE = HDR(2, 2.2, 2.6), VOID = HDR(1.6, .6, 2.8);
@@ -18,7 +18,7 @@ export const ARMS = {
   rank(d) { return d.ang * 760 + d.dist * .42 - (d.must ? 190 : 0) + (d.dist > 2600 ? 900 : 0) + (d.gunner ? 330 : 0) + (d.extra ? 260 : 0) + (d.type === 'mine' ? 500 : 0) - (d.tail && d.dist < 900 ? 150 : 0); },
   choose(skip) { let best = null, bs = 1e9; for (const d of this.foes) { if (d === skip || d.turned > 0) continue; const s = this.rank(d); if (s < bs) { bs = s; best = d; } } return best; },
   aim(t, by) { this.target = t; this.lock = 0; this.locked = false; this.tk = this.aimT = 0; if (by) { this.pickT = 7; play('tap'); } },
-  quit() { this.target = null; this.beamT = 0; this.salvo = null; this.locked = this.firing = this.aimed = false; this.lock = 0; this.seek = []; input.missile = input.special = input.next = input.flare = input.skill = false; },
+  quit() { this.target = null; this.beamT = 0; this.salvo = null; this.locked = this.firing = this.aimed = this.onIt = false; this.lock = 0; this.seek = []; input.missile = input.special = input.next = input.flare = input.skill = false; },
   // What your streak, your speed and a battered hull add to everything you fire.
   hot() { const M = this.M; return (M.streak ? 1 + Math.min(.3, this.combo * .06) : 1) * (M.fast && this.p.speed > 172 * this.J.speed * 1.2 ? 1.25 : 1) * (M.stand && this.hull < this.hullMax * .5 ? 1.5 : 1); },
 
@@ -40,13 +40,17 @@ export const ARMS = {
   // ---------------------------------------------------------------- lasers
   lasers(dt, t) {
     const p = this.p, M = this.M, C = this.C, over = this.skillOn > 0 && this.J.skill === 'overcharge', cool = .46 * this.J.cool * M.cool; this.gunT -= dt; this.heatT += dt; if (this.heatT > .16 || this.over) this.heat = Math.max(0, this.heat - cool * (this.over ? .8 : 1) * dt); if (this.over && this.heat < .12) { this.over = false; play('charged'); } if (this.heat < .4) this.rest = false;
-    // The lasers fire by themselves when the nose is on an enemy, and take a breath before they overheat. Holding the trigger pushes them all the way.
-    const reach = C.reach * M.reach; let g = null, gb = settings.autogun ? .14 : 0; if (gb) for (const d of this.foes) { if (d.dist > reach || d.turned > 0) continue; const k = d.ang - Math.min(.05, d.T.r / d.dist * .5) - (d === t ? .05 : 0) + (d.gunner && t && !t.gunner ? .03 : 0); if (d.ang < .14 + d.T.r / d.dist * .4 && k < gb) { gb = k; g = d; } }
-    if (g) { if (this.t > (g.gc || 0)) { g.gc = this.t + .2; g.gs = this.sees(p.pos, g.pos, g.T.r + 26); } if (!g.gs) g = null; } const want = !!g && !this.rest || input.fire; this.firing = want && !this.over; this.gunAt = g; if (!this.firing || this.gunT > 0) return;
+    // You aim. Each enemy has a spot ahead of it where the bolts would meet it, and a circle around that spot. On the circle the bolts bend the last bit of the way by themselves.
+    // Just beside it they bend a little, and further out they fly straight on. The lasers fire by themselves once the nose is close to the circle, and take a breath before they overheat.
+    const reach = C.reach * M.reach; let g = null, gb = 9; for (const d of this.foes) { if (d.dist > reach || d.turned > 0 || d.ang > .7) continue; const off = this.offLead(d), rad = d.rad = this.D.circle + Math.min(.04, d.T.r / d.dist * .4), k = off / rad - (d === t ? .5 : 0) + (d.gunner && t && !t.gunner ? .4 : 0); if (off < rad * 1.7 && k < gb) { gb = k; g = d; d.off = off; } }
+    if (g) { if (this.t > (g.gc || 0)) { g.gc = this.t + .2; g.gs = this.sees(p.pos, g.pos, g.T.r + 26); } if (!g.gs) g = null; } this.onIt = !!g && g.off <= g.rad; const want = !!g && auto() && !this.rest || input.fire; this.firing = want && !this.over; this.gunAt = g; if (!this.firing || this.gunT > 0) return;
     this.gunT = C.gap * M.rate * (over ? .5 : 1); this.heatT = 0; if (!over) { this.heat += C.heat * M.hot; if (this.heat >= 1) { this.heat = 1; this.over = true; play('overheat'); this.onEvent('note', 'Lasers overheated'); } else if (this.heat > .92 && !input.fire) this.rest = true; }
-    const G = this.ship.userData.guns, m = G[this.gunN++ % G.length], from = this.from(...m).clone(), dir = p.fwd.clone(), at = g || t; if (at) { c.copy(at.pos).addScaledVector(at.vel, at.pos.distanceTo(from) / C.speed).addScaledVector(p.vel, -at.pos.distanceTo(from) / C.speed * .0).sub(from).normalize(); const off = Math.acos(clamp(c.dot(dir), -1, 1)); if (off < .24) dir.lerp(c, off < .17 ? .97 : .6).normalize(); }
+    const G = this.ship.userData.guns, m = G[this.gunN++ % G.length], from = this.from(...m).clone(), dir = p.fwd.clone(); if (g) { this.leadOf(g, c, from).sub(from).normalize(); dir.lerp(c, .94 * clamp((g.rad * 1.6 - g.off) / (g.rad * .6), 0, 1)).normalize(); }
     const dmg = C.dmg * this.J.gun * M.gun * this.hot(), col = (C.hdr ||= HDR(...C.col)), N = C.pellets || 1; for (let i = 0; i < N; i++) { const v = dir.clone(), s = N > 1 ? .055 : .005; v.x += sym(s); v.y += sym(s); v.z += sym(s); this.bullets.push({ p: from.clone(), v: v.normalize().multiplyScalar(C.speed), sp: C.speed, life: reach / C.speed + .06, w: C.w, len: C.len, col, lamp: 74, me: true, C, dmg, sk: 0 }); } play('laser_' + C.id); this.fx.p(from.x, from.y, from.z, p.vel.x, p.vel.y, p.vel.z, .06, 6, 3, col.r, col.g, col.b, .9, 2); this.fx.light(from, 40, col, 1.6, .07);
   },
+  // Where to point so that the bolts meet the enemy, and how far the nose is from there.
+  leadOf(d, out, from = this.p.pos) { return out.copy(d.pos).addScaledVector(d.vel, d.pos.distanceTo(from) / this.C.speed); },
+  offLead(d) { this.leadOf(d, c).sub(this.p.pos).normalize(); return Math.acos(clamp(c.dot(this.p.fwd), -1, 1)); },
   // How much a laser does to this particular thing.
   bite2(d, o) { const M = this.M, C = o.C; if (!C) return o.dmg; const cover = d.sh > 0 || d.type === 'dome' || d.type === 'node'; let k = cover ? C.shield : C.hull; if (d === this.target && this.locked) k *= M.crack; if (solid(d)) k *= M.ripper; return o.dmg * k; },
 

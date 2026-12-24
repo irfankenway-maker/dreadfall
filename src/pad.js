@@ -1,20 +1,20 @@
 // Controller support, for the Steam Deck and any gamepad in a browser. Steam presents the Deck's controls as an Xbox pad.
-import { input, stick, haptic, settings } from './input.js';
+import { input, stick, haptic, settings, mode } from './input.js';
 
 export const desktop = navigator.userAgent.includes('Electron');
 export const pad = { on: false, seen: false, look: { x: 0, y: 0 } };
 const A = 0, B = 1, X = 2, Y = 3, L1 = 4, R1 = 5, L3 = 10, L2 = 6, R2 = 7, START = 9, R3 = 11, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15, BACK = 8, DIRS = { [UP]: [0, -1], [DOWN]: [0, 1], [LEFT]: [-1, 0], [RIGHT]: [1, 0] };
 // Every action can sit on any two buttons. 16 to 19 are the left stick pushed up, down, left and right, 20 to 23 the right one; they count only while that stick has no other job.
-export const ACTIONS = { missile: ['Launch missile', B, R1], special: ['Special weapon', X], flare: ['Decoys', L1], skill: ['Ship ability', L3, BACK], fire: ['Lasers by hand', A], boost: ['Speed up', R2], brake: ['Slow down', L2], next: ['Next target, hold to look', Y], watch: ['Look at target'], view: ['Cockpit view', R3], attack: ['Order: attack mine', UP], split: ['Order: free fire', LEFT], cover: ['Order: cover me', RIGHT], form: ['Order: form up', DOWN], pause: ['Pause', START] };
+export const ACTIONS = { fire: ['Fire lasers', R2], zoom: ['Aim closer, hold', L2], boost: ['Boost', A], missile: ['Launch missile', B, R1], special: ['Special weapon', X], flare: ['Decoys', L1], skill: ['Ship ability', L3, BACK], up: ['Throttle up'], brake: ['Throttle down'], next: ['Next target, hold to look', Y], watch: ['Look at target'], view: ['Cockpit view', R3], attack: ['Order: attack mine', UP], split: ['Order: free fire', LEFT], cover: ['Order: cover me', RIGHT], form: ['Order: form up', DOWN], pause: ['Pause', START] };
 const NAMES = ['A', 'B', 'X', 'Y', 'L1', 'R1', 'L2', 'R2', 'View', 'Menu', 'L3', 'R3', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right', 'L stick up', 'L stick down', 'L stick left', 'L stick right', 'R stick up', 'R stick down', 'R stick left', 'R stick right'], ORDERS = ['attack', 'split', 'cover', 'form'];
-const factory = () => ({ steer: 'l', look: true, keys: Object.fromEntries(Object.entries(ACTIONS).map(([k, [, a = null, b = null]]) => [k, [a, b]])) });
+const V = 2, factory = () => ({ v: V, steer: 'l', other: 'gas', keys: Object.fromEntries(Object.entries(ACTIONS).map(([k, [, a = null, b = null]]) => [k, [a, b]])) });
 export const layout = factory();
-try { const o = JSON.parse(localStorage.getItem('rednova-controls')); if (o) { layout.steer = o.steer === 'r' ? 'r' : 'l'; layout.look = o.look !== false; for (const k in ACTIONS) if (Array.isArray(o.keys?.[k])) layout.keys[k] = [0, 1].map((i) => (NAMES[o.keys[k][i]] ? o.keys[k][i] : null)); if (layout.keys.pause.every((b) => b === null)) layout.keys.pause[0] = START; } } catch {}
+try { const o = JSON.parse(localStorage.getItem('rednova-controls')); if (o?.v === V) { layout.steer = o.steer === 'r' ? 'r' : 'l'; layout.other = ['gas', 'look', 'keys'].includes(o.other) ? o.other : 'gas'; for (const k in ACTIONS) if (Array.isArray(o.keys?.[k])) layout.keys[k] = [0, 1].map((i) => (NAMES[o.keys[k][i]] ? o.keys[k][i] : null)); if (layout.keys.pause.every((b) => b === null)) layout.keys.pause[0] = START; } } catch {}
 const keep = () => localStorage.setItem('rednova-controls', JSON.stringify(layout));
 export const resetLayout = () => { Object.assign(layout, factory()); keep(); };
 export const setSticks = (o) => { Object.assign(layout, o); for (const k in layout.keys) layout.keys[k] = layout.keys[k].map((b) => (free(b) ? b : null)); keep(); };
 export const nameOf = (b) => NAMES[b] || '', keysOf = (k) => layout.keys[k].filter((b) => b !== null), keyName = (k) => nameOf(keysOf(k)[0]);
-const busy = (b) => b >= 16 && (b < 20 ? 'l' : 'r'), free = (b) => { const s = busy(b); return !s || s !== layout.steer && !layout.look; };   // a stick that steers or looks around cannot also press buttons
+const busy = (b) => b >= 16 && (b < 20 ? 'l' : 'r'), free = (b) => { const s = busy(b); return !s || s !== layout.steer && layout.other === 'keys'; };   // a stick that steers, holds the throttle or looks around cannot also press buttons
 // Puts a button on an action. If another action had it, the two trade places, so nothing is lost by accident. Returns what happened, or false if it cannot be done.
 export function bind(k, i, b) {
   if (b !== null && !free(b)) return false; const old = layout.keys[k][i]; if (old === b) return { k: null }; let other = null;
@@ -33,7 +33,7 @@ function read() {
   const zone = (u, v, d) => { u ||= 0; v ||= 0; const l = Math.hypot(u, v); if (l < d) return [0, 0]; const k = Math.min(1, (l - d) / (.96 - d)) / l; return [u * k, v * k]; };
   const l = zone(x, y, .13), r = zone(rx, ry, .16), full = b.slice(0, 16); while (full.length < 16) full.push(0); for (const [u, v] of [l, r]) full.push(Math.max(0, -v), Math.max(0, v), Math.max(0, -u), Math.max(0, u)); return { g, b: full, l, r };
 }
-export function setMode(on) { if (pad.on === on) return; pad.on = on; document.body.classList.toggle('pad', on); if (!on) { document.activeElement?.blur(); stick.x = stick.y = 0; } else focusFirst(); ui.changed(); }
+export function setMode(on) { if (pad.on === on) return; pad.on = mode.pad = on; document.body.classList.toggle('pad', on); if (!on) { document.activeElement?.blur(); stick.x = stick.y = 0; } else focusFirst(); ui.changed(); }
 export function initPad(o) {
   ui = o; document.body.classList.toggle('desk', desktop); haptic.fn = (p) => { if (!pad.on) return; const g = navigator.getGamepads?.()[live], ms = Array.isArray(p) ? p.reduce((a, b) => a + b, 0) : p; g?.vibrationActuator?.playEffect?.('dual-rumble', { duration: Math.max(60, ms * 2.2), strongMagnitude: Math.min(1, .25 + ms / 110), weakMagnitude: Math.min(1, .35 + ms / 90) }).catch(() => {}); };
   addEventListener('pointerdown', (e) => { if (e.isTrusted) setMode(false); }, true); addEventListener('gamepaddisconnected', (e) => { if (e.gamepad.index === live) { live = -1; if (pad.on && ui.state() === 'play') ui.pause(); } });
@@ -42,7 +42,7 @@ export function initPad(o) {
 // ---- menus: the stick or D-pad moves to the nearest button in that direction
 const seen = (e) => !e.disabled && e.offsetParent !== null, items = () => { const s = $(ui.state()); return s ? [...s.querySelectorAll('button,input')].filter(seen) : []; };
 const keyOf = (e) => e.id || ['i', 'k', 'id', 'tab'].map((k) => e.dataset[k] ?? '').join(':');
-const FIRST = { menu: '#go', map: '.next,li:last-child button', brief: '#launch', hangar: '#rack .sel', paint: '#pics .sel,#pics button', run: '#routes .sel,#runGo', draft: '#cards button', pause: '#resume', wipe: '#wipeNo', end: '#retry', keys: '#binds button' };
+const FIRST = { menu: '#go', map: '.next,li:last-child button', brief: '#launch', hangar: '#rack .sel', paint: '#pics .sel,#pics button', run: '#routes .sel,#runGo', draft: '#cards button', pause: '#resume', setup: '#opts .sel,#opts input', wipe: '#wipeNo', end: '#retry', keys: '#binds button' };
 function focus(e) { if (!e) return; key = keyOf(e); e.focus({ preventScroll: true }); }
 function focusFirst() { const s = $(ui.state()); if (!s || !pad.on) return; const l = items(), sel = FIRST[ui.state()]; focus((sel || '*').split(',').map((q) => l.find((e) => e.matches(q))).find(Boolean) || l[0]); }
 function current() { const l = items(), a = document.activeElement; if (l.includes(a)) { key = keyOf(a); return a; } const same = l.find((e) => keyOf(e) === key); if (same) { same.focus({ preventScroll: true }); return same; } focusFirst(); return document.activeElement; }
@@ -63,15 +63,15 @@ function menus(s, dt) {
   const hit = (k) => now[k] && !was[k];
   if (hit(A)) press(); else if (hit(B)) { if (st === 'pause') $('resume').click(); else $(st)?.querySelector('.back')?.click(); } else if (hit(START)) { if (st === 'pause') $('resume').click(); else if (st === 'menu') $('go').click(); }
   else if (st === 'keys' && hit(X)) ui.clearKey(current()); else if (st === 'keys' && hit(Y)) $('keysReset').click(); else if (st === 'hangar' && hit(Y) && !$('toPaint').hidden) $('toPaint').click(); else if (st === 'paint' && hit(X)) $('luck').click(); else if (st === 'paint' && (hit(L1) || hit(R1))) { [...$('ptabs').children].find((e) => !e.classList.contains('on')).click(); key = ''; focusFirst(); }
-  else if (st === 'hangar' && (hit(L1) || hit(R1))) { const t = [...$('tabs').children], i = t.findIndex((e) => e.classList.contains('on')); t[(i + (hit(R1) ? 1 : t.length - 1)) % t.length].click(); key = ''; focusFirst(); }
+  else if ((st === 'hangar' || st === 'setup') && (hit(L1) || hit(R1))) { const t = [...$(st === 'setup' ? 'stabs' : 'tabs').children], i = t.findIndex((e) => e.classList.contains('on')); t[(i + (hit(R1) ? 1 : t.length - 1)) % t.length].click(); key = ''; focusFirst(); }
 }
 // ---- flying
 function hold(k, v) { if (!!held[k] === v) return; held[k] = v; input[k] = v; }
 function fly(s, dt) {
-  if (screen !== 'play') { screen = 'play'; lockT = .15; } const L = layout.steer === 'r' ? s.r : s.l, R = layout.steer === 'r' ? s.l : s.r; stick.x = L[0]; stick.y = -L[1]; pad.look.x = layout.look ? R[0] : 0; pad.look.y = layout.look ? R[1] : 0; if ((lockT -= dt) > 0) return;
+  if (screen !== 'play') { screen = 'play'; lockT = .15; } const L = layout.steer === 'r' ? s.r : s.l, R = layout.steer === 'r' ? s.l : s.r; stick.x = L[0]; stick.y = -L[1]; const looks = layout.other === 'look', lever = layout.other === 'gas' && Math.abs(R[1]) > Math.abs(R[0]) * .6 ? -R[1] : 0; pad.look.x = looks ? R[0] : 0; pad.look.y = looks ? R[1] : 0; if ((lockT -= dt) > 0) return;
   // triggers and sticks report how far they are pushed, buttons are all or nothing
   const far = (k) => { let v = 0; for (const b of layout.keys[k]) if (b !== null && free(b)) v = Math.max(v, s.b[b]); return v; }, hit = (k) => layout.keys[k].some((b) => b !== null && free(b) && now[b] && !was[b]), on = (k) => layout.keys[k].some((b) => b !== null && free(b) && now[b]), gas = settings.speed === 'throttle' ? .06 : .25;
-  hold('fire', on('fire')); const up = far('boost'), down = far('brake'); hold('boost', up > gas); hold('brake', down > gas); input.thr = held.boost ? up : 1; input.brk = held.brake ? down : 1; if (hit('missile')) input.missile = true; if (hit('special')) input.special = true; if (hit('flare')) input.flare = true; if (hit('skill')) input.skill = true;
+  hold('fire', on('fire')); hold('zoom', on('zoom')); const meter = settings.speed !== 'throttle', turbo = on('boost'), up = Math.max(far('up'), lever, meter && turbo ? 1 : 0), down = Math.max(far('brake'), -lever); hold('turbo', turbo && !meter); hold('boost', up > gas); hold('brake', down > gas); input.thr = held.boost ? up : 1; input.brk = held.brake ? down : 1; if (hit('missile')) input.missile = true; if (hit('special')) input.special = true; if (hit('flare')) input.flare = true; if (hit('skill')) input.skill = true;
   if (on('next')) yT += dt; else { if (yT > 0 && yT <= .23) input.next = true; yT = 0; } hold('watch', yT > .23 || on('watch'));
   for (const k of ORDERS) if (hit(k)) ui.order(k); if (hit('view')) ui.view(); if (hit('pause')) ui.pause();
 }

@@ -5,7 +5,8 @@ import '@fontsource/barlow-condensed/latin-600.css';
 import '@fontsource/barlow-condensed/latin-700.css';
 import './style.css';
 import * as THREE from 'three';
-import { SKIES, PLACES, placeName } from './space.js';
+import { look as lit, LOOKS } from './looks.js';
+import { PLACES, placeName } from './space.js';
 import { FX } from './fx.js';
 import { Post } from './post.js';
 import { shine, settle, wipe } from './light.js';
@@ -16,7 +17,7 @@ import { Cockpit } from './cockpit.js';
 import { SHIPS, WEAPONS, CANNONS, SKILLS, LEVELS, ORDERS, BOONS, FAMILIES, SET, owned, SHOP, SLOTS, PARTS, MARKS, TOPMARK, partText, fitted, fit, gain, findPart, shopMax, shopCost, draw, mods, save, persist, mode, setFree, resetSave, coat, factory } from './data.js';
 import { MISSIONS, PRIZES, TWISTS, sortie, finale, kinds, KINDS, RUN_LEN, routes } from './campaign.js';
 import { PATTERNS, SCHEMES, SWATCHES, FINISH, COATS, WORDS, same, thumb } from './paint.js';
-import { initInput, readInput, releaseAll, input, settings, saveSettings } from './input.js';
+import { initInput, readInput, releaseAll, input, settings, saveSettings, auto, gunKey } from './input.js';
 import { pace, due, RATES, aboutRate } from './pace.js';
 import * as audio from './audio.js';
 import { makeRadio } from './radio.js';
@@ -54,12 +55,12 @@ function render(dt = .016) {
 }
 
 // ---------------------------------------------------------------- screens
-const SCREENS = ['menu', 'map', 'brief', 'hangar', 'paint', 'run', 'draft', 'pause', 'wipe', 'keys', 'end', 'play'], FLYING = ['play', 'pause', 'keys'], halted = () => (state === 'pause' || state === 'keys') && !settingsOnly;   // a flight stands still behind its pause menu
+const SCREENS = ['menu', 'map', 'brief', 'hangar', 'paint', 'run', 'draft', 'pause', 'setup', 'wipe', 'keys', 'end', 'play'], FLYING = ['play', 'pause', 'setup', 'keys'], halted = () => (state === 'pause' || state === 'setup' || state === 'keys') && !settingsOnly;   // a flight stands still behind its pause menu
 const nextUp = () => Math.min(save.stage, MISSIONS.length - 1);
 let state = 'menu', pick = nextUp(), backTo = 'menu', settingsOnly = false, ended = false, sayT = 0, coach = 0, war = false, sel = 0, fromPaint = false, downed = new Set();
 const mission = () => (war ? save.run.routes[sel] : MISSIONS[pick]);
 function setState(s) {
-  state = s; for (const k of SCREENS) $(k).hidden = k !== s; title.show(s === 'menu'); if (s === 'hangar' && !fromPaint || s === 'brief') game.reveal = 0; game.show = s === 'hangar' || s === 'brief' ? 1 : s === 'paint' ? 2 : 0; document.body.classList.toggle('manual', !settings.autogun); document.body.classList.toggle('gas', settings.speed === 'throttle'); $('fire').hidden = settings.autogun; closeOrders(); if (s !== 'play') { hud.clear(); releaseAll(); } paintLegend();
+  state = s; for (const k of SCREENS) $(k).hidden = k !== s; title.show(s === 'menu'); if (s === 'hangar' && !fromPaint || s === 'brief') game.reveal = 0; game.show = s === 'hangar' || s === 'brief' ? 1 : s === 'paint' ? 2 : 0; document.body.classList.toggle('manual', !auto()); document.body.classList.toggle('gas', settings.speed === 'throttle'); $('fire').hidden = auto(); $('sGun').checked = auto(); closeOrders(); if (s !== 'play') { hud.clear(); releaseAll(); } paintLegend();
   $('purse1').textContent = $('purse2').textContent = `${num(save.credits)} credits`; $('purse1').hidden = !save.flown || mode.free; $('purse2').hidden = mode.free;
 }
 // Building a new place takes a moment on a phone, so the picture jumps to light speed meanwhile.
@@ -79,7 +80,7 @@ async function immerse() {
 const STAR = '<path d="M12 2l3 6.600 7 .8-5.200 4.800 1.500 7L12 17.600 5.700 21.200l1.500-7L2 9.400l7-.8z"/>', star = (f) => `<svg class="${f ? 'f' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`;
 // A mission card shows its own nebula and its own planet.
 const WORLDS = { terra: ['#8fd0ff', '#1f5a8a'], gas: ['#ffd8a8', '#a8603a'], rock: ['#c9c2b8', '#5a544e'], ice: ['#f0faff', '#6a9ac8'], lava: ['#ff9a5a', '#3a1a14'], desert: ['#ffd49a', '#a0602a'], city: ['#ffe0a8', '#3a4458'], toxic: ['#e0ff9a', '#4a6a24'] }, PLANET = { belt: 'desert', orbit: 'terra', rings: 'gas', yard: 'city', wrecks: 'rock', cloud: 'ice', moons: 'rock', open: 'terra', forge: 'lava', hole: 'lava', cluster: 'ice' };
-const card = (m) => { const S = SKIES[m.sky || Object.keys(SKIES)[m.seed % 11]], p = WORLDS[m.planet || PLANET[m.place]] || WORLDS.gas, r = (n, a, b) => a + ((m.seed * 7919 * n) % 1000) / 1000 * (b - a); return `--g:radial-gradient(120% 130% at ${r(3, 10, 60) | 0}% ${r(5, 20, 90) | 0}%,color-mix(in srgb,${S[2]} 85%,#000),color-mix(in srgb,${S[1]} 70%,#000) 42%,${S[0]} 90%);--p1:${p[0]};--p2:${p[1]};--ps:${r(7, 46, 92) | 0}px;--pr:${r(11, -14, 14) | 0}px;--pt:${r(13, -14, 12) | 0}px`; };
+const card = (m) => { const SKIES = lit().skies, S = SKIES[m.sky || Object.keys(SKIES)[m.seed % 11]], p = WORLDS[m.planet || PLANET[m.place]] || WORLDS.gas, r = (n, a, b) => a + ((m.seed * 7919 * n) % 1000) / 1000 * (b - a); return `--g:radial-gradient(120% 130% at ${r(3, 10, 60) | 0}% ${r(5, 20, 90) | 0}%,color-mix(in srgb,${S[2]} 85%,#000),color-mix(in srgb,${S[1]} 70%,#000) 42%,${S[0]} 90%);--p1:${p[0]};--p2:${p[1]};--ps:${r(7, 46, 92) | 0}px;--pr:${r(11, -14, 14) | 0}px;--pt:${r(13, -14, 12) | 0}px`; };
 function openMap() {
   $('list').innerHTML = MISSIONS.map((m, i) => `<li><button data-i="${i}" class="${i === save.stage ? 'next' : ''}" style="--n:${i};${card(m)}" ${i > save.stage ? 'disabled' : ''} aria-label="Mission ${i + 1}, ${m.title}, ${i > save.stage ? 'locked' : `${save.rank[m.id] || 0} of 3 stars`}"><i>${i + 1}</i><b>${m.title}</b><span>${i > save.stage ? '' : [1, 2, 3].map((k) => star(k <= (save.rank[m.id] || 0))).join('')}</span></button></li>`).join('');
   setState('map');
@@ -191,7 +192,8 @@ function takeOff() {
   return cover(() => { radio.reset(); setState('play'); for (const k in memo) delete memo[k]; $('banner').className = ''; paintView(); hud.size(W, H, box); hud.key = ''; game.start(m, save.ship, save.weapon, save.cannon, war ? save.run : null); seat.warm(save.ship); ended = false; $('rails').innerHTML = '<i></i>'.repeat(game.rails.length); $('say').className = ''; paintOrder(ORDERS.find((o) => o.id === game.order)); coach = 0; paintCoach(); audio.music(huge(m) ? 'boss' : 'flight'); audio.prepare(); if (!save.flown) startCoach(); $('news').className = ''; notice(); }, m);
 }
 function pause() { if (state === 'play' && !game.result) { settingsOnly = false; openPause(); audio.suspend(); } }
-function openPause() { setState('pause'); paintLevel(); $('toKeys').hidden = !(desktop || pad.seen); $('pauseT').textContent = settingsOnly ? 'Settings' : 'Paused'; $('resume').textContent = settingsOnly ? 'Done' : 'Keep flying'; $('again').hidden = $('quit').hidden = settingsOnly; $('toWipe').hidden = !settingsOnly; }
+function openSetup(tab) { setState('setup'); paintLevel(); paintTab(tab); $('toKeys').hidden = !(desktop || pad.seen); $('toWipe').hidden = !settingsOnly; }
+function openPause() { setState('pause'); const m = mission(); $('pauseP').textContent = `${war ? 'Seven Jumps' : `Mission ${pick + 1}`}: ${m.title || m.name || ''}`.replace(/: $/, ''); }
 $('go').onclick = () => { audio.startAudio(); audio.play('tap'); immerse(); if (mode.free) return openMap(); openBrief(nextUp()); };
 $('launch').onclick = $('again').onclick = takeOff;
 $('retry').onclick = () => { if (war || $('retry').dataset.run) { $('retry').dataset.run = ''; war = false; return openRun(); } if ($('retry').dataset.next) openBrief(pick + 1); else takeOff(); };
@@ -200,13 +202,14 @@ $('toMap').onclick = () => { audio.startAudio(); audio.play('tap'); openMap(); }
 $('toHangar').onclick = () => { audio.startAudio(); audio.play('tap'); openHangar('menu'); };
 $('briefHangar').onclick = () => { audio.play('tap'); openHangar('brief'); };
 $('endHangar').onclick = () => { audio.play('tap'); game.menu(save.ship, save.weapon); audio.music('menu'); openHangar('menu', $('found').hidden ? '' : 'part'); };
-for (const b of document.querySelectorAll('.back')) b.onclick = () => { audio.play('tap'); if (state === 'keys') { hush(); openPause(); } else if (state === 'wipe') openPause(); else if (state === 'paint') leavePaint(); else if (state === 'hangar' && backTo === 'brief') openBrief(pick); else if (state === 'hangar' && backTo === 'run') openRun(); else goMenu(); };
-$('opt').onclick = () => { audio.startAudio(); audio.play('tap'); settingsOnly = true; openPause(); };
-$('resume').onclick = () => { audio.resume(); if (settingsOnly) setState('menu'); else { setState('play'); immerse(); } };
+for (const b of document.querySelectorAll('.back')) b.onclick = () => { audio.play('tap'); if (state === 'keys') { hush(); openSetup(); } else if (state === 'wipe') openSetup(); else if (state === 'setup') settingsOnly ? setState('menu') : openPause(); else if (state === 'paint') leavePaint(); else if (state === 'hangar' && backTo === 'brief') openBrief(pick); else if (state === 'hangar' && backTo === 'run') openRun(); else goMenu(); };
+$('opt').onclick = () => { audio.startAudio(); audio.play('tap'); settingsOnly = true; openSetup('fly'); };
+$('toSet').onclick = () => { audio.play('tap'); openSetup('fly'); };
+$('resume').onclick = () => { audio.resume(); setState('play'); immerse(); };
 $('quit').onclick = $('home').onclick = () => { audio.resume(); audio.play('tap'); radio.clear(); goMenu(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); audio.suspend(); } else if (!halted()) audio.resume(); });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && matchMedia('(pointer:coarse)').matches && !matchMedia('(display-mode: fullscreen)').matches) pause(); });
-addEventListener('keydown', (e) => { if (e.code === 'Escape' || e.code === 'KeyP') state === 'pause' ? $('resume').click() : state === 'keys' ? $('keysDone').click() : state === 'wipe' ? $('wipeNo').click() : pause(); });
+addEventListener('keydown', (e) => { if (e.code === 'Escape' || e.code === 'KeyP') state === 'pause' ? $('resume').click() : state === 'setup' ? $('setDone').click() : state === 'keys' ? $('keysDone').click() : state === 'wipe' ? $('wipeNo').click() : pause(); });
 function toggleView() { if (game.result || game.dead) return; settings.cockpit = !settings.cockpit; saveSettings(); $('sCock').checked = settings.cockpit; paintView(); audio.play('tap'); }
 const paintView = () => { $('viewBtn').classList.toggle('on', settings.cockpit); document.body.classList.toggle('seat', settings.cockpit); }; paintView();
 $('viewBtn').onpointerdown = (e) => { e.preventDefault(); toggleView(); };
@@ -218,8 +221,17 @@ const paintLevel = (about) => {
   for (const e of LVL) { e.hidden = mode.free; for (const b of e.querySelectorAll('button')) { b.classList.toggle('sel', b.dataset.l === settings.level); b.setAttribute('aria-pressed', b.dataset.l === settings.level); } if (e.querySelector('p')) e.querySelector('p').textContent = LEVELS[settings.level].about; }
   for (const b of $('speed').querySelectorAll('button')) { b.classList.toggle('sel', b.dataset.s === settings.speed); b.setAttribute('aria-pressed', b.dataset.s === settings.speed); }
   for (const b of $('fps').querySelectorAll('button')) { b.classList.toggle('sel', +b.dataset.f === settings.fps); b.setAttribute('aria-pressed', +b.dataset.f === settings.fps); }
-  $('aboutP').textContent = about || (mode.free ? SPEED[settings.speed] : LEVELS[settings.level].about + (state === 'pause' && !settingsOnly ? ' Starts with your next flight.' : ''));
+  paintAbout(about);
 };
+// Settings come in three short pages.
+let tab = 'fly'; function paintTab(t = tab) { tab = t; $('setup').dataset.t = t; for (const b of $('stabs').children) { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-pressed', b.dataset.tab === t); } for (const e of document.querySelectorAll('#opts>[data-p]')) e.hidden = e.dataset.p !== t; paintAbout(); }
+const paintAbout = (t) => { $('aboutP').textContent = t || (tab === 'fly' ? (mode.free ? SPEED[settings.speed] : LEVELS[settings.level].about + (state === 'setup' && !settingsOnly ? ' Starts with your next flight.' : '')) : tab === 'pic' ? lit().about : ''); };
+$('stabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { audio.play('tap'); paintTab(b.dataset.tab); } };
+// The three lights. Choosing one rebuilds the space around you in place, also in the middle of a battle.
+if (!LOOKS[settings.light]) settings.light = 'glow'; $('light').insertAdjacentHTML('beforeend', Object.entries(LOOKS).map(([k, l]) => `<button data-v="${k}">${l.name}</button>`).join(''));
+const paintLight = () => { for (const b of $('light').querySelectorAll('button')) { b.classList.toggle('sel', b.dataset.v === settings.light); b.setAttribute('aria-pressed', b.dataset.v === settings.light); } };
+const wearLight = () => { const K = lit(); post.wear(K); fx.wear(K); }; paintLight();
+$('light').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.dataset.v === settings.light) return; settings.light = b.dataset.v; saveSettings(); audio.play('tap'); paintLight(); paintAbout(); wearLight(); game.relook(); render(0); };
 if (!RATES.includes(settings.fps)) settings.fps = 120; pace.limit = settings.fps; $('fps').insertAdjacentHTML('beforeend', RATES.map((n) => `<button data-f="${n}">${n}</button>`).join(''));
 $('fps').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; pace.limit = settings.fps = +b.dataset.f; steady(); saveSettings(); audio.play('tap'); paintLevel(aboutRate()); };
 $('speed').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; settings.speed = b.dataset.s; document.body.classList.toggle('gas', b.dataset.s === 'throttle'); saveSettings(); audio.play('tap'); paintLevel(SPEED[settings.speed]); }; paintLevel();
@@ -228,15 +240,16 @@ $('speed').onclick = (e) => { const b = e.target.closest('button'); if (!b) retu
 let waitT = 0; const HELP = () => 'Choose a slot, then press the button you want there. Menus always use A and B.';
 const chip = (b) => (b === null ? '<i class="no">None</i>' : `<i>${nameOf(b)}</i>`), word = (k) => ACTIONS[k][0].split(',')[0];
 function openKeys() { setState('keys'); $('keysP').textContent = HELP(); paintBinds(); }
+const OTHER = { gas: 'Throttle', look: 'Looks around', keys: 'Four buttons' };
 function paintBinds(...hot) {
   const row = (n, k, l, i) => `<div style="--n:${i}"><span>${n}</span>${l}</div>`;
   $('binds').innerHTML = Object.entries(ACTIONS).map(([k, [n]], i) => row(n, k, layout.keys[k].map((b, j) => `<button data-k="${k}" data-i="${j}" class="${hot.includes(k) ? 'new' : ''}" aria-label="${n}, ${j ? 'second' : 'first'} button: ${nameOf(b) || 'none'}">${chip(b)}</button>`).join(''), i)).join('')
-    + row('Steer with', 'steer', `<button data-k="steer" class="wide"><i>${layout.steer === 'l' ? 'Left stick' : 'Right stick'}</i></button>`, 15) + row('Other stick', 'look', `<button data-k="look" class="wide"><i>${layout.look ? 'Looks around' : 'Four buttons'}</i></button>`, 16); paintKeys();
+    + row('Steer with', 'steer', `<button data-k="steer" class="wide"><i>${layout.steer === 'l' ? 'Left stick' : 'Right stick'}</i></button>`, 17) + row('Other stick', 'look', `<button data-k="look" class="wide"><i>${OTHER[layout.other]}</i></button>`, 18); paintKeys();
 }
 function hush() { listen(null); clearTimeout(waitT); }
 $('binds').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return; const { k, i } = b.dataset; hush(); audio.play('tap');
-  if (k === 'steer' || k === 'look') { setSticks(k === 'steer' ? { steer: layout.steer === 'l' ? 'r' : 'l' } : { look: !layout.look }); $('keysP').textContent = layout.look ? HELP() : `The ${layout.steer === 'l' ? 'right' : 'left'} stick now works as four extra buttons.`; return paintBinds(k); }
+  if (k === 'steer' || k === 'look') { setSticks(k === 'steer' ? { steer: layout.steer === 'l' ? 'r' : 'l' } : { other: { gas: 'look', look: 'keys', keys: 'gas' }[layout.other] }); $('keysP').textContent = layout.other !== 'keys' ? HELP() : `The ${layout.steer === 'l' ? 'right' : 'left'} stick now works as four extra buttons.`; return paintBinds(k); }
   paintBinds(); const at = $('binds').querySelector(`[data-k=${k}][data-i="${i}"]`); at.classList.add('wait'); at.innerHTML = '<i>Press</i>'; at.focus({ preventScroll: true }); $('keysP').textContent = `Press the new button for: ${word(k)}. Wait to keep it as it is.`;
   const done = (t) => { hush(); $('keysP').textContent = t || HELP(); }; waitT = setTimeout(() => { done(); paintBinds(); }, 6000);
   listen((n) => { const r = bind(k, +i, n); audio.play(r ? 'buy' : 'no'); done(!r ? 'Pause always needs a button.' : r.lost ? `${word(r.k)} has no button now.` : r.k ? `${word(k)} and ${word(r.k)} traded buttons.` : `${word(k)} is on ${nameOf(n)}.`); paintBinds(k, r.k); }, !pad.on);
@@ -255,7 +268,8 @@ function paintKeys() {
 // ---------------------------------------------------------------- radio: subtitles, see radio.js
 const radio = makeRadio({ game, box: $('radio'), sound: audio.radio });
 const applySet = () => { for (const k of ['sound', 'music']) audio.prefs[k] = settings[k]; audio.applyPrefs(); if (radio.on !== settings.chat) { radio.on = settings.chat; radio.clear(); } };
-for (const [id, k] of [['sSound', 'sound'], ['sMusic', 'music'], ['sChat', 'chat'], ['sBuzz', 'buzz'], ['sShake', 'shake'], ['sPull', 'pull'], ['sGun', 'autogun'], ['sHelp', 'help'], ['sCock', 'cockpit']]) { $(id).checked = settings[k]; $(id).onchange = (e) => { settings[k] = e.target.checked; saveSettings(); applySet(); paintView(); }; }
+for (const [id, k] of [['sSound', 'sound'], ['sMusic', 'music'], ['sChat', 'chat'], ['sBuzz', 'buzz'], ['sShake', 'shake'], ['sPull', 'pull'], ['sHelp', 'help'], ['sCock', 'cockpit']]) { $(id).checked = settings[k]; $(id).onchange = (e) => { settings[k] = e.target.checked; saveSettings(); applySet(); paintView(); }; }
+$('sGun').checked = auto(); $('sGun').onchange = (e) => { settings[gunKey()] = e.target.checked; saveSettings(); document.body.classList.toggle('manual', !auto()); };
 for (const [id, k] of [['sSens', 'sens'], ['sBright', 'bright']]) { $(id).value = settings[k]; $(id).oninput = (e) => { settings[k] = +e.target.value; saveSettings(); if (k === 'bright' && halted()) render(0); }; } applySet();
 
 // ---- orders to the squadron: time slows down while the list is open
@@ -310,10 +324,10 @@ function finish() {
   const next = !run && win && !last; $('retry').textContent = run ? (over ? 'New run' : 'Choose an upgrade') : next ? 'Next mission' : 'Fly again'; $('retry').dataset.next = next ? 1 : ''; $('retry').dataset.run = run ? 1 : ''; $('endHangar').textContent = part && !part.scrap ? 'Fit the part' : 'Hangar'; $('end').classList.toggle('won', win); setState('end');
 }
 // First flight only: one hint at a time, each cleared by doing it.
-const P = (a, b) => (pad.on ? a : b), K = (k) => keyName(k) || 'its button', side = () => (layout.steer === 'l' ? 'left' : 'right'), gas = () => settings.speed === 'throttle';
+const P = (a, b) => (pad.on ? a : b), K = (k) => keyName(k) || 'its button', side = (o) => ((layout.steer === 'l') !== !!o ? 'left' : 'right'), gas = () => settings.speed === 'throttle';
 const STEPS = [['l', () => P(`Turn with the ${side()} stick`, 'Drag sideways to turn'), () => Math.abs(input.x) > .5], ['l', () => settings.pull ? P('Pull back to climb, push forward to dive', 'Pull down to climb, push up to dive') : P('Push forward to climb, pull back to dive', 'Push up to climb, pull down to dive'), () => Math.abs(input.y) > .5],
-  ['f', () => 'Your lasers fire by themselves. Put the circle on an enemy', () => game.heat > .15], ['f', () => P(`Yellow brackets mark your target. Hold it in view until they turn red, then press ${K('missile')}`, 'Yellow brackets mark your target. Hold it in view until they turn red, then launch'), () => game.missiles.some((m) => m.on && m.who === 'me')],
-  ['b', () => gas() ? P(`Hold ${K('boost')} to speed up, ${K('brake')} to slow down`, 'Push up to speed up, down to slow down') : P(`Hold ${K('boost')} to boost, ${K('brake')} to brake`, 'Top half boosts, bottom half brakes'), () => input.boost || input.brake], ['b', () => P(`Hold ${K('brake')} while you turn hard to swing the tail round`, 'Hold the brake while you turn hard to swing the tail round'), () => game.drift > .5],
+  ['f', () => (auto() ? 'Aim at the circle ahead of an enemy. Your lasers fire by themselves when you are close to it' : `Aim at the circle ahead of an enemy and hold ${pad.on ? K('fire') : 'fire'}${pad.on ? `. ${K('zoom')} aims closer` : ''}`), () => game.heat > .15], ['f', () => P(`Yellow brackets mark your target. Hold it in view until they turn red, then press ${K('missile')}`, 'Yellow brackets mark your target. Hold it in view until they turn red, then launch'), () => game.missiles.some((m) => m.on && m.who === 'me')],
+  ['b', () => gas() ? P(layout.other === 'gas' ? `Push the ${side(1)} stick up for more throttle, down for less. ${K('boost')} boosts` : `Hold ${K('up')} to speed up, ${K('brake')} to slow down`, 'Push up to speed up, down to slow down') : P(`Hold ${K('boost')} to boost, ${layout.other === 'gas' ? `the ${side(1)} stick down` : K('brake')} to brake`, 'Top half boosts, bottom half brakes'), () => input.boost || input.brake], ['b', () => P(`${layout.other === 'gas' ? `Hold the ${side(1)} stick down` : `Hold ${K('brake')}`} while you turn hard to swing the tail round`, 'Hold the brake while you turn hard to swing the tail round'), () => game.drift > .5],
   ['x', () => P(`Press ${K('skill')} for ${SKILLS[SHIPS[game.kind].skill].name.toLowerCase()}, the trick of this ship`, `The blue bolt is the trick of this ship: ${SKILLS[SHIPS[game.kind].skill].name.toLowerCase()}`), () => game.skillT > 0], ['x', () => P(`Press ${K('flare')} to drop decoys when a missile is on you`, 'Drop decoys when a missile is on you'), () => game.flareT > 0]];
 function startCoach() { coach = 1; paintCoach(); }
 function paintCoach() { const s = STEPS[coach - 1]; $('coach').innerHTML = s ? `<span class="${s[0]}">${s[1]()}</span>` : ''; if (!s) coach = 0; }
@@ -333,7 +347,7 @@ function paintHud() {
   set('fl', Math.ceil(game.flareWait), (v) => { $('flN').textContent = v || ''; $('flare').classList.toggle('off', v > 0); }); set('flT', Math.round((1 - game.flareWait / game.flareMax) * 50) * 2, (v) => (flRing.style.strokeDashoffset = 100 - v)); set('flHot', game.incoming && game.flareWait <= 0, (v) => $('flare').classList.toggle('hot', v));
   set('skName', game.K.name, (v) => ($('skName').textContent = v)); set('skOn', game.skillOn > 0, (v) => $('skill').classList.toggle('live', v)); set('sk', Math.ceil(game.skillT), (v) => { $('skN').textContent = v || ''; const e = $('skill'); e.classList.toggle('off', v > 0); e.classList.toggle('back', !v); }); set('skT', Math.round((1 - game.skillT / game.skillMax) * 50) * 2, (v) => (skRing.style.strokeDashoffset = 100 - v));
   set('lock', game.locked && game.rails.some((r) => r >= 1), (v) => $('missile').classList.toggle('ready', v));
-  set('boost', Math.round((settings.speed === 'throttle' ? Math.min(1, game.boosting) - game.braking * 1.6 : game.boost) * 50) / 50, (v) => { $('fuel').style.transform = `scaleY(${Math.min(1, Math.abs(v))})`; $('fuel').classList.toggle('neg', v < 0); });
+  set('boost', Math.round((settings.speed === 'throttle' && game.boost > .995 ? Math.min(1, game.boosting) - game.braking * 1.6 : game.boost) * 50) / 50, (v) => { $('fuel').style.transform = `scaleY(${Math.min(1, Math.abs(v))})`; $('fuel').classList.toggle('neg', v < 0); });
   set('blk', game.boostLock, (v) => $('thr').classList.toggle('empty', v));
   set('alarm', game.result ? '' : game.incoming ? 'Missile' : game.out > .02 ? 'Turn back' : game.over ? 'Lasers overheated' : game.help > .55 && settings.help ? 'Steering clear' : '', (v) => { if (v) $('alarm').textContent = v; $('alarm').className = v ? `on ${['Steering clear', 'Lasers overheated'].includes(v) ? 'soft' : ''}` : ''; });
 }
@@ -343,9 +357,9 @@ function mood(dt) {   // the edges of the picture: red when hurt, and light that
 initInput({ pad: $('pad'), stick: $('stick'), knob: $('knob'), fire: $('fire'), missile: $('missile'), special: $('special'), target: $('target'), thr: $('thr'), flare: $('flare'), skill: $('skill') });
 
 // ---------------------------------------------------------------- controller
-const cap = (k, t) => `<span><i>${k}</i>${t}</span>`, LEGEND = { menu: [['A', 'Select']], map: [['A', 'Select'], ['B', 'Back']], brief: [['A', 'Select'], ['B', 'Back']], hangar: [['A', 'Buy or use'], ['Y', 'Paint'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Back']], paint: [['A', 'Choose'], ['R', 'Turn the ship'], ['X', 'Surprise me'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Done']], run: [['A', 'Select'], ['B', 'Back']], draft: [['A', 'Choose']], wipe: [['A', 'Select'], ['B', 'Keep my progress']], keys: [['A', 'Change'], ['X', 'Clear'], ['Y', 'Reset to default'], ['B', 'Done']], pause: [['A', 'Select'], ['B', 'Resume']], end: [['A', 'Select']] };
-function paintLegend() { const l = LEGEND[state], none = desktop && !pad.seen && performance.now() > 3000; $('legend').hidden = !l || !(pad.on || none); $('legend').innerHTML = !l ? '' : pad.on && !none ? l.map(([k, t]) => cap(k, state === 'pause' && settingsOnly && k === 'B' ? 'Done' : t)).join('') : none ? '<span>Press any button. If nothing happens, choose a Gamepad layout for Red Nova in Steam.</span>' : ''; }
-initPad({ state: () => state, pause, view: toggleView, order: give, tap: () => audio.play('tap'), wake: audio.startAudio, clearKey, changed: () => { hud.key = ''; paintLegend(); $('toKeys').hidden = !(desktop || pad.seen); if (coach) paintCoach(); } }); paintKeys();
+const cap = (k, t) => `<span><i>${k}</i>${t}</span>`, LEGEND = { menu: [['A', 'Select']], map: [['A', 'Select'], ['B', 'Back']], brief: [['A', 'Select'], ['B', 'Back']], hangar: [['A', 'Buy or use'], ['Y', 'Paint'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Back']], paint: [['A', 'Choose'], ['R', 'Turn the ship'], ['X', 'Surprise me'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Done']], run: [['A', 'Select'], ['B', 'Back']], draft: [['A', 'Choose']], wipe: [['A', 'Select'], ['B', 'Keep my progress']], keys: [['A', 'Change'], ['X', 'Clear'], ['Y', 'Reset to default'], ['B', 'Done']], pause: [['A', 'Select'], ['B', 'Resume']], setup: [['A', 'Change'], ['L1', ''], ['R1', 'Switch tab'], ['B', 'Done']], end: [['A', 'Select']] };
+function paintLegend() { const l = LEGEND[state], none = desktop && !pad.seen && performance.now() > 3000; $('legend').hidden = !l || !(pad.on || none); $('legend').innerHTML = !l ? '' : pad.on && !none ? l.map(([k, t]) => cap(k, t)).join('') : none ? '<span>Press any button. If nothing happens, choose a Gamepad layout for Red Nova in Steam.</span>' : ''; }
+initPad({ state: () => state, pause, view: toggleView, order: give, tap: () => audio.play('tap'), wake: audio.startAudio, clearKey, changed: () => { hud.size(W, H, box); hud.key = ''; $('sGun').checked = $('fire').hidden = auto(); document.body.classList.toggle('manual', !auto()); paintLegend(); $('toKeys').hidden = !(desktop || pad.seen); if (coach) paintCoach(); } }); paintKeys();
 initUpdate({ desktop, inFlight: () => state === 'play', before: () => { audio.play('buy'); persist(); } });
 // Reset progress: a screen of its own that says what goes and what stays, with the safe answer first.
 $('toWipe').onclick = () => {
@@ -377,7 +391,7 @@ function frame(t) {
     frames = 0; const G = goal(); if (before && slowMs > before * .94 && slowMs > G + 2.3 && rung > 1) { rung--; capped = true; resize(); } else if (slowMs > G + 2.3 && rung < LADDER.length - 1) { before = slowMs; rung++; wait *= 2; hold = wait; resize(); } else { before = 0; if (slowMs < G + .9 && rung > 0 && hold < 0) { rung--; hold = wait; resize(); } }
   }
 }
-await goMenu(); if (debug) window.sa = { persist, sortie, finale, kinds, KINDS, TWISTS, PRIZES, SHIPS, PARTS, draw, mods, pace, gain, fit, loop: (f) => { drawn = f; requestAnimationFrame(frame); }, layout, openKeys, audio, pad, pollPad, get state() { return state; }, mode, setFree: (v) => { setFree(v); wearAll(); return goMenu(); }, openPaint, game, input, settings, cam, renderer, scene, tick, render, post, seat, title, setState, takeOff, openRun, newRun, finish, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, FAMILIES, SET, owned, routes, openBrief, openMap, openHangar, paintHangar, setView: (k, id) => { view = { kind: k, id }; paintHangar(); }, save, radio, update, look, notice, fx, THREE, MISSIONS, wipe, setRung: (r) => { rung = r; resize(); }, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
+await goMenu(); if (debug) window.sa = { asDeck: () => { document.body.classList.add('desk', 'pad'); hud.size(W, H, box); hud.key = ''; }, persist, sortie, finale, kinds, KINDS, TWISTS, PRIZES, SHIPS, PARTS, draw, mods, pace, gain, fit, loop: (f) => { drawn = f; requestAnimationFrame(frame); }, layout, openKeys, audio, pad, pollPad, get state() { return state; }, mode, setFree: (v) => { setFree(v); wearAll(); return goMenu(); }, openPaint, game, input, settings, cam, renderer, scene, tick, render, post, seat, title, setState, takeOff, openRun, newRun, finish, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, FAMILIES, SET, owned, routes, openBrief, openMap, openHangar, paintHangar, setView: (k, id) => { view = { kind: k, id }; paintHangar(); }, save, radio, update, look, notice, fx, THREE, MISSIONS, wipe, setRung: (r) => { rung = r; resize(); }, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- install + offline
 let ask = null;

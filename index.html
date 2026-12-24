@@ -103,25 +103,36 @@
 </section>
 
 <section id="pause" class="screen dim" hidden aria-labelledby="pauseT">
-  <h2 id="pauseT">Paused</h2><p id="freshP" hidden></p>
+  <div><h2 id="pauseT">Paused</h2><p id="pauseP"></p></div>
+  <div class="acts"><button id="resume" class="big">Keep flying</button><button id="again" class="txt" style="--n:1">Restart</button><button id="toSet" class="txt" style="--n:2">Settings</button><button id="quit" class="txt" style="--n:3">Main menu</button></div>
+</section>
+<section id="setup" class="screen dim" hidden aria-labelledby="setT">
+  <div id="setTop"><h2 id="setT">Settings</h2><div id="stabs"><button data-tab="fly">Flying</button><button data-tab="pic">Picture</button><button data-tab="snd">Sound</button></div></div>
   <div id="opts">
-    <div class="lvl" id="level"></div>
-    <div class="seg" id="speed" role="group" aria-label="Speed control"><span>Speed control</span><button data-s="throttle">Throttle</button><button data-s="meter">Boost meter</button></div>
-    <div class="seg" id="fps" role="group" aria-label="Frame rate limit"><span>Frame rate limit</span></div>
+    <div data-p="fly">
+      <div class="lvl" id="level"></div>
+      <div class="seg" id="speed" role="group" aria-label="Speed control"><span>Speed control</span><button data-s="throttle">Throttle</button><button data-s="meter">Boost meter</button></div>
+      <label><span>Pull to climb</span><input type="checkbox" id="sPull"></label>
+      <label><span>Automatic lasers</span><input type="checkbox" id="sGun"></label>
+      <label><span>Collision help</span><input type="checkbox" id="sHelp"></label>
+      <label class="rng"><span>Steering</span><input type="range" id="sSens" min=".6" max="1.6" step=".1"></label>
+    </div>
+    <div data-p="pic">
+      <div class="seg" id="light" role="group" aria-label="Light"><span>Light</span></div>
+      <div class="seg" id="fps" role="group" aria-label="Frame rate limit"><span>Frame rate limit</span></div>
+      <label><span>Cockpit view<em></em></span><input type="checkbox" id="sCock"></label>
+      <label><span>Camera shake</span><input type="checkbox" id="sShake"></label>
+      <label class="rng"><span>Brightness</span><input type="range" id="sBright" min=".7" max="1.5" step=".1"></label>
+    </div>
+    <div data-p="snd">
+      <label><span>Music</span><input type="checkbox" id="sMusic"></label>
+      <label><span>Sound effects</span><input type="checkbox" id="sSound"></label>
+      <label><span>Radio chatter</span><input type="checkbox" id="sChat"></label>
+      <label><span>Vibration</span><input type="checkbox" id="sBuzz"></label>
+    </div>
     <p id="aboutP"></p>
-    <label><span>Cockpit view<em></em></span><input type="checkbox" id="sCock"></label>
-    <label><span>Sound effects</span><input type="checkbox" id="sSound"></label>
-    <label><span>Music</span><input type="checkbox" id="sMusic"></label>
-    <label><span>Radio chatter</span><input type="checkbox" id="sChat"></label>
-    <label><span>Vibration</span><input type="checkbox" id="sBuzz"></label>
-    <label><span>Camera shake</span><input type="checkbox" id="sShake"></label>
-    <label><span>Pull to climb</span><input type="checkbox" id="sPull"></label>
-    <label><span>Automatic lasers</span><input type="checkbox" id="sGun"></label>
-    <label><span>Collision help</span><input type="checkbox" id="sHelp"></label>
-    <label class="rng"><span>Steering</span><input type="range" id="sSens" min=".6" max="1.6" step=".1"></label>
-    <label class="rng"><span>Brightness</span><input type="range" id="sBright" min=".7" max="1.5" step=".1"></label>
   </div>
-  <div class="acts"><button id="resume" class="big">Keep flying</button><div class="row"><button id="toKeys" class="txt" hidden>Change controls</button><button id="toWipe" class="txt">Reset progress</button><button id="again" class="txt">Restart</button><button id="quit" class="txt">Main menu</button></div></div>
+  <div class="acts"><p id="freshP" hidden></p><button id="setDone" class="big back">Done</button><div class="row"><button id="toKeys" class="txt" hidden>Change controls</button><button id="toWipe" class="txt">Reset progress</button></div></div>
 </section>
 
 <section id="wipe" class="screen dim2" hidden role="alertdialog" aria-labelledby="wipeT" aria-describedby="wipeP">

@@ -30,9 +30,11 @@ export class Game {
   }
   // ---------------------------------------------------------------- the place
   loadPlace(m) {
-    const key = [m.place, m.seed, m.sky, this.quality].join(); if (this.placeKey === key) return; this.placeKey = key; this.space?.dispose(); for (const x of this.blocks) x.dispose(); this.blocks.length = 0; this.clearCaps();
-    const keep = this.layout(m); this.space = new Space(this.scene, this.renderer, m.seed, { place: m.place, sky: m.sky, nova: m.nova, planet: m.planet, front: m.front, quality: this.quality, keep, rocks: m.rocks }); this.furnish(m);
+    const key = [m.place, m.seed, m.sky, this.quality].join(); if (this.placeKey === key) return; this.placeKey = key; for (const x of this.blocks) x.dispose(); this.blocks.length = 0; this.clearCaps();
+    const keep = this.layout(m); this.spaceArgs = [m.seed, { place: m.place, sky: m.sky, nova: m.nova, planet: m.planet, front: m.front, keep, rocks: m.rocks }]; this.relook(); this.furnish(m);
   }
+  // The same place again, everything where it was, in the chosen light.
+  relook() { if (!this.spaceArgs) return; this.space?.dispose(); const [seed, o] = this.spaceArgs; this.space = new Space(this.scene, this.renderer, seed, { ...o, quality: this.quality }); }
   setShip(kind) {
     const K = this.ships[kind] ||= (() => { const s = makeShip(kind, coat(kind)); s.userData.mat.userData.u.hotC.value.set(1, .35, .1); this.scene.add(s); return s; })(); for (const k in this.ships) this.ships[k].visible = k === kind; this.ship = K; this.kind = kind; this.J = SHIPS[kind]; this.eye.fromArray(K.userData.eye || [0, 1.4, -2]); this.K = SKILLS[this.J.skill]; this.dress(kind);
   }
@@ -90,7 +92,10 @@ export class Game {
       const want = go && !this.boostLock; if (want) { if (!this.D.free) this.boost -= dt * .2; if (this.boost <= 0) { this.boost = 0; this.boostLock = true; } } else { this.boost = Math.min(1, this.boost + dt * .16); if (this.boost > .25) this.boostLock = false; }
       this.boosting = damp(this.boosting, want ? 1 : 0, 5, dt); const to = (cruise + this.boosting * (F.boost * this.M.top * k - cruise)) * (1 - this.braking) + F.slow * this.braking; p.speed += (to - v) * (to > v ? 1 + this.boosting * .8 : .7 + this.braking * 1.4) * dt; return;
     }
-    this.boost = 1; this.boostLock = false; this.boosting = damp(this.boosting, go * (1 - down * .6), 5, dt); const roof = F.top * k * this.M.top, top = cruise + go * (roof - cruise);
+    // The boost button adds a burst on top of the throttle, as long as its meter lasts.
+    const turbo = input.turbo && !end && !this.boostLock; if (turbo) { if (!this.D.free) this.boost -= dt * .24; if (this.boost <= 0) { this.boost = 0; this.boostLock = true; } } else { this.boost = Math.min(1, this.boost + dt * .15); if (this.boost > .25) this.boostLock = false; }
+    if (turbo) { if (!this.turbo) { play('whoosh'); buzz(24); } this.turbo = true; this.boosting = damp(this.boosting, 1.3, 6, dt); const to = F.top * k * this.M.top * 1.22; p.speed = clamp(v + ((to - v) * 1.5 - load * 9 - F.brake * down) * dt, F.slow * .8, 600); return; } this.turbo = false;
+    this.boosting = damp(this.boosting, go * (1 - down * .6), 5, dt); const roof = F.top * k * this.M.top, top = cruise + go * (roof - cruise);
     let q = go && v < top ? F.push * this.J.push * this.M.push * (.4 + .6 * go) * Math.min(1, (top - v) / 40) : clamp((cruise - v) * F.ease, -F.settle, F.settle * 2.4); if (down) q = Math.min(q, 6) - F.brake * down * (1 - this.drift * .55); if (v > roof) q -= (v - roof) * .8; p.speed = clamp(v + (q - load * 9 * (1 - go * .5)) * dt, F.slow * .8, 600);
   }
   // Slow ships turn tighter and fast ones wider. A drift beats both for as long as the speed lasts.
@@ -98,12 +103,12 @@ export class Game {
   // One-thumb flying: sideways turns, up and down climbs and dives (hold it to loop), and the ship rights itself.
   // p.q is the frame you steer in. The bank you see is added on top of it.
   fly(dt) {
-    const p = this.p, end = this.result === 'win', turn = this.J.turn * this.M.turn; p.sx = damp(p.sx, end ? 0 : input.x, 10, dt); p.sy = damp(p.sy, end ? 0 : input.y, 10, dt); const load = Math.min(1, Math.hypot(p.sx, p.sy)), rate = turn * this.bite(), grab = this.grab;
+    const p = this.p, end = this.result === 'win', turn = this.J.turn * this.M.turn; p.sx = damp(p.sx, end ? 0 : input.x, 10, dt); p.sy = damp(p.sy, end ? 0 : input.y, 10, dt); const load = Math.min(1, Math.hypot(p.sx, p.sy)), rate = turn * this.bite() * (1 - (this.zoom || 0) * .36), grab = this.grab;
     let pitch = p.sy * FLIGHT.pitch * rate, yaw = -p.sx * FLIGHT.yaw * rate; if (settings.help && this.away) { a.copy(this.away).applyQuaternion(q1.copy(p.q).invert()); if (pitch * a.y < 0) pitch *= 1 - grab * .85; if (-yaw * a.x < 0) yaw *= 1 - grab * .85; }
-    const t = this.target;   // slight aim help: with the stick nearly still, the nose settles on the target
-    if (t && !end && load < .45 && t.ang < .2 && t.dist < 1100) { c.copy(t.pos).addScaledVector(t.vel, t.dist / this.C.speed).sub(p.pos).normalize().applyQuaternion(q1.copy(p.q).invert()); const k = (1 - load / .45) * 1.5; yaw += clamp(-c.x * 3, -.35, .35) * k; pitch += clamp(c.y * 3, -.35, .35) * k; }
+    const t = this.target;   // slight aim help: with the stick nearly still, the nose drifts slowly towards the circle
+    if (t && !end && load < .45 && t.dist < 1100 && t.ang < .3 && this.offLead(t) < .14) { this.leadOf(t, c).sub(p.pos).normalize().applyQuaternion(q1.copy(p.q).invert()); const k = 1 - load / .45; yaw += clamp(-c.x * 2, -.14, .14) * k; pitch += clamp(c.y * 2, -.14, .14) * k; }
     this.spin(RIGHT, pitch * dt); this.spin(Y, yaw * dt); this.derive(); if (p.up.y > .1 || Math.abs(p.sy) < .35) { const roll = Math.atan2(p.rt.y, p.up.y); this.spin(FRONT, -roll * Math.min(1, dt * 2.6) * Math.max(0, 1 - Math.abs(p.fwd.y) ** 5)); this.derive(); }
-    this.throttle(dt, end, load); if (settings.help && !end) this.avoid(dt); else this.grab = 0; this.edge(dt);
+    this.zoom = damp(this.zoom || 0, input.zoom && !end ? 1 : 0, 11, dt); this.throttle(dt, end, load); if (settings.help && !end) this.avoid(dt); else this.grab = 0; this.edge(dt);
     const wb = clamp(-(p.sx + this.veer * .5) * (1.2 + this.drift * .35), -1.5, 1.5); p.bank = damp(p.bank, wb, 6.5, dt); b.copy(p.fwd).multiplyScalar(p.speed); p.vel.lerp(b, 1 - Math.exp(-(6 - 5.1 * this.drift) * dt)); p.pos.addScaledVector(p.vel, dt); this.contact(); this.pose(dt, load);
   }
   // Collision help: looks along the way ahead and leans the nose away from whatever is in it.
@@ -155,10 +160,10 @@ export class Game {
     if (this.mode === 'menu') return this.menuCam(dt); const lk = this.lk ||= { x: 0, y: 0 };
     if (this.dead) { const o = this.endT * .25; cam.up.copy(this.camUp || Y); cam.position.copy(this.camPos).addScaledVector(p.vel, .02); cam.position.x += Math.sin(o) * 8; cam.position.y += this.endT * 5; cam.lookAt(p.pos); return this.jolt(cam); }
     if (this.fall && this.result) { a.copy(p.pos).addScaledVector(p.fwd, -34).addScaledVector(p.up, 10); this.camPos.lerp(a, 1 - Math.exp(-1.3 * dt)); cam.position.copy(this.camPos); q1.setFromRotationMatrix(M4.lookAt(cam.position, this.fall.pos, Y)); cam.quaternion.slerp(q1, 1 - Math.exp(-2 * dt)); return this.jolt(cam); }
-    this.view = damp(this.view || 0, input.watch && this.target && !this.result ? 1 : 0, 9, dt); q2.copy(p.q).multiply(q1.setFromAxisAngle(FRONT, p.bank * .26)); if (snap) this.cq.copy(q2); else this.cq.slerp(q2, 1 - Math.exp(-(6.6 - this.drift * 2.6) * dt)); up.set(0, 1, 0).applyQuaternion(this.cq); a.set(0, 0, -1).applyQuaternion(this.cq); (this.camUp ||= V()).copy(up);
-    this.dist = damp(this.dist || 33, 32 + this.boosting * 7 - this.braking * 6 + this.drift * 3, 5, dt); b.copy(p.pos).addScaledVector(a, -this.dist).addScaledVector(up, 9.6); const g = this.gapAt(b, n); if (g < 3) b.addScaledVector(n, 3 - g); this.camPos.copy(b); cam.position.copy(b); cam.up.copy(up);
+    this.view = damp(this.view || 0, input.watch && this.target && !this.result ? 1 : 0, 9, dt); q2.copy(p.q).multiply(q1.setFromAxisAngle(FRONT, p.bank * .26)); if (snap) this.cq.copy(q2); else this.cq.slerp(q2, 1 - Math.exp(-(6.6 - this.drift * 2.6) * dt)); up.set(0, 1, 0).applyQuaternion(this.cq); a.set(0, 0, -1).applyQuaternion(this.cq); const Z = this.zoom || 0; (this.camUp ||= V()).copy(up);
+    this.dist = damp(this.dist || 33, 32 + this.boosting * 7 - this.braking * 6 + this.drift * 3, 5, dt); b.copy(p.pos).addScaledVector(a, -this.dist * (1 - Z * .3)).addScaledVector(up, 9.6 + Z * 1.8); const g = this.gapAt(b, n); if (g < 3) b.addScaledVector(n, 3 - g); this.camPos.copy(b); cam.position.copy(b); cam.up.copy(up);
     if (this.view > .02 && this.target) { n.subVectors(this.target.pos, p.pos).normalize(); c.copy(p.pos).addScaledVector(n, -36).addScaledVector(up, 9); cam.position.lerp(c, this.view); q1.setFromRotationMatrix(M4.lookAt(cam.position, c.copy(p.pos).addScaledVector(a, 260), up)); q2.setFromRotationMatrix(M4.lookAt(cam.position, this.target.pos, up)); cam.quaternion.copy(q1).slerp(q2, this.view); return this.jolt(cam); }
-    cam.lookAt(c.copy(p.pos).addScaledVector(a, 260).addScaledVector(up, 1)); const f = 57 + this.boosting * 16 - this.braking * 4; if (Math.abs(cam.fov - f) > .02) { cam.fov = snap ? f : damp(cam.fov, f, 6, dt); cam.updateProjectionMatrix(); }
+    cam.lookAt(c.copy(p.pos).addScaledVector(a, 260).addScaledVector(up, 1)); const f = (57 + this.boosting * 16 * (1 - Z * .7) - this.braking * 4) * (1 - Z * .42); if (Math.abs(cam.fov - f) > .02) { cam.fov = snap ? f : damp(cam.fov, f, 6 + Z * 8, dt); cam.updateProjectionMatrix(); }
     lk.x = damp(lk.x, pad.look.x, 9, dt); lk.y = damp(lk.y, pad.look.y, 9, dt); if (Math.hypot(lk.x, lk.y) > .01 && this.view < .5) { q1.setFromAxisAngle(up, -lk.x * 2.7); q2.setFromAxisAngle(p.rt, -lk.y * .9); q1.multiply(q2); cam.position.sub(p.pos).applyQuaternion(q1).add(p.pos); cam.quaternion.premultiply(q1); } this.jolt(cam);
   }
   // From the pilot's seat. The head leans with the load, the right stick looks around, and holding "target" turns to the target.
@@ -166,7 +171,7 @@ export class Game {
     const p = this.p, cam = this.cam, lk = this.lk ||= { x: 0, y: 0 }, H = this.head; lk.x = damp(lk.x, pad.look.x, 8, dt); lk.y = damp(lk.y, pad.look.y, 8, dt); this.view = 0; this.watch = damp(this.watch || 0, input.watch && this.target && !this.result ? 1 : 0, 9, dt);
     let yaw = -lk.x * 2.4, pit = .02 - lk.y * .85; if (this.watch > .01 && this.target) { n.subVectors(this.target.pos, p.pos).applyQuaternion(q1.copy(p.vq).invert()).normalize(); yaw += (clamp(Math.atan2(-n.x, -n.z), -2.6, 2.6) - yaw) * this.watch; pit += (clamp(Math.asin(clamp(n.y, -1, 1)), -.5, 1.35) - pit) * this.watch; }
     H.x = damp(H.x, clamp(-p.sx * .035, -.05, .05), 5, dt); H.y = damp(H.y, -Math.abs(p.sy) * .012, 5, dt); H.z = damp(H.z, this.boosting * .04 - this.braking * .06, 5, dt); if (snap) H.set(0, 0, 0); cam.position.copy(this.eye).add(H).applyQuaternion(p.vq).add(p.pos); q2.copy(p.q).multiply(q1.setFromAxisAngle(FRONT, p.bank * .8)); cam.quaternion.copy(q2).multiply(q1.setFromEuler(eu.set(pit, yaw, 0, 'YXZ'))); this.camPos.copy(cam.position); this.cq.copy(p.q); (this.camUp ||= V()).copy(p.up);
-    const f = 68 + this.boosting * 9 - this.braking * 3; if (Math.abs(cam.fov - f) > .02) { cam.fov = snap ? f : damp(cam.fov, f, 6, dt); cam.updateProjectionMatrix(); } if (this.boosting > .5) this.shake = Math.max(this.shake, .1); this.jolt(cam);
+    const Z = this.zoom || 0, f = (68 + this.boosting * 9 * (1 - Z * .7) - this.braking * 3) * (1 - Z * .42); if (Math.abs(cam.fov - f) > .02) { cam.fov = snap ? f : damp(cam.fov, f, 6 + Z * 8, dt); cam.updateProjectionMatrix(); } if (this.boosting > .5) this.shake = Math.max(this.shake, .1); this.jolt(cam);
   }
   // The title, the hangar and the paint shop.
   menuCam(dt) {
