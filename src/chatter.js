@@ -743,7 +743,7 @@ Q: You shoot like my mother! And she was TERRIFYING!
 J: Is she flirting or fighting? | R: With raiders? Both.`,
   nightfall: `
 A: This ship has never been touched. It will not be touched today.
-S: Trench guns, ready. | S: They're IN the trench, sir!
+S: Horn guns, ready. | S: They're INSIDE the horns, sir!
 O: That's the ship that put out Halden's second sun. Take your time with it.
 A: Burn the fighters. Then burn the fleet. Then we shall have some quiet.
 J: How many people does it take to fly that? | R: One less than it did a minute ago.`,
@@ -871,9 +871,9 @@ S: There is a fighter in the hangar! | S: One of ours? | S: NO!
 B: Mind the light fittings!
 S: Close the doors! | S: They're forty metres of steel, sir! It takes an hour!
 R: Don't look around. Look at the far door.`,
-  trench: `
+  hug: `
 R: Low and straight. The guns can't look down.
-S: It's too low! We can't hit it! | S: Then hit it when it comes out!
+S: It's too low! We can't hit it! | S: Then hit it when it leaves!
 J: You could touch it! Don't touch it!
 B: I can see people in the windows. One of them waved.`,
   getout_wheel: `
