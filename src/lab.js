@@ -24,3 +24,4 @@ import * as I_ from './ice.js'; lab.I = I_;
 import * as MA_ from './mangle.js'; lab.MA = MA_;
 import * as AR_ from './army.js'; lab.AR = AR_;
 import * as WH_ from './whale.js'; lab.WH = WH_;
+import * as UN_ from './under.js'; lab.UN = UN_;

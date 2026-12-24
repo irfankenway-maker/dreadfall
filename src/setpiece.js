@@ -86,7 +86,7 @@ export const SETPIECES = {
   // ---------------------------------------------------------------- how the new stages begin, run and read on the screen
   beginGreat(S, G) {
     if (S.run) S.run(this, G); if (S.lances !== undefined) this.lances = S.lances ? { t: 2.5, every: 7, last: 1.5, ...S.lances } : null; if (S.burn !== undefined) this.burn = S.burn;
-    this.beginTide(S, G);
+    this.beginTide(S, G); this.beginIce(S, G);
     if (S.goal === 'gates') { this.gates(typeof S.list === 'function' ? S.list(this) : S.list, S); G.left = S.time; if (S.want) this.spawn(S.pool.slice(0, S.want), { must: false }); }
     if (S.goal === 'parts') { const on = S.on.map((t) => this.tagged(t)).filter(Boolean); G.list = []; for (const C of on) { if (!C.parts[0]?.foe) this.man(C); const l = C.parts.filter((P) => S.type.includes(P.type) && !P.dead && (!S.near || S.near(P))); for (const P of l.slice(0, S.n || 99)) { P.foe.must = true; if (!this.foes.includes(P.foe)) this.foes.push(P.foe); G.list.push(P); } } G.of = G.list.length; if (S.want) this.spawn(S.pool.slice(0, S.want), { must: false }); }
     if (S.goal === 'shot') { Object.assign(G, { pins: this.blocks.filter((x) => x.pin && !x.gone && (!S.of || x.wheel.tag === S.of)), shots: [], load: .8, wait: S.wait || 1.6, reach: S.reach || 1250, d: 9e3, ang: 9 }); G.of = G.pins.length; if (S.want) this.spawn(S.pool.slice(0, S.want), { must: false }); }
@@ -95,6 +95,7 @@ export const SETPIECES = {
   stepGreat(dt, G) {
     if (G.goal === 'gates') { const ok = this.stepGates(dt); if (G.want) this.feed(G, G.want, G.gap || 9); if (G.left && !this.D.free && !ok && (G.left -= dt) <= 0) { this.finish('late'); return false; } return ok; }
     if (G.goal === 'cable' || G.goal === 'tear') return this.stepTide(dt, G);
+    if (G.goal === 'sink' || G.goal === 'guide' || G.goal === 'song') return this.stepIce(dt, G);
     if (G.goal === 'shot') { if (G.want) this.feed(G, G.want, G.gap || 10); return this.stepShot(dt); }
     if (G.goal === 'parts') { if (G.want) this.feed(G, G.want, 11); return G.list.every((P) => P.dead); }
     if (G.goal === 'tugs') { if (G.want) this.feed(G, G.want, 10); return this.stepTugs(dt); }
@@ -102,6 +103,7 @@ export const SETPIECES = {
   },
   leftGreat(G) {
     if (G.goal === 'cable' || G.goal === 'tear') return this.leftTide(G);
+    if (G.goal === 'sink' || G.goal === 'guide' || G.goal === 'song') return this.leftIce(G);
     if (G.goal === 'shot') return { text: G.text, n: count(G.pins, (P) => P.gone), of: G.of };
     if (G.lead !== undefined) return { text: G.text, n: Math.min(this.ringI, this.rings.length), of: this.rings.length, k: G.lead, ours: true };
     if (G.goal === 'gates') return G.time ? { text: G.text, clock: G.left } : { text: G.text, n: Math.min(this.ringI, this.rings.length), of: this.rings.length };

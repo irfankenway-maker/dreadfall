@@ -17,7 +17,7 @@ const BIGPOS = { bastion: [0, 0, -700, 1.9], crown: [0, -40, -900, 2.7], basket:
 const SLOT = [[0, 40, -700, 2.2], [-1150, 120, -100, 1.1], [1150, -100, -300, -2.1]], YARD = [[0, 60, -700, 1.4], [60, 430, 120, 1.9], [-60, -390, -160, -1.2]], HEARTH = [-430, -165, 1330], PATH = 860, isBig = (k) => !!BIGPOS[k];
 const DOCKS = [[-760, 0, -330, .35], [760, -50, -240, -.4], [-560, 90, -1330, 1.15], [640, 30, -1300, -1]], DEAD = [['dreadnought', -1250, -260, -1250, .5, .8, .35], ['frigate', 1050, 170, -980, 1.2, 2.2, .3], ['corvette', 560, -190, 260, .4, 1.1, 2], ['frigate', -640, 260, 420, -.7, -.6, 1.1]];
 const count = (l, f) => { let n = 0; for (const x of l) if (f(x)) n++; return n; };
-const GREATS = new Set(['gates', 'parts', 'tugs', 'shot', 'cable', 'tear']);
+const GREATS = new Set(['gates', 'parts', 'tugs', 'shot', 'cable', 'tear', 'sink', 'guide', 'song']);
 export const isSystem = (p) => ['engine', 'bridge', 'hangar'].includes(p.type);
 
 export const STAGES = {

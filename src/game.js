@@ -20,8 +20,11 @@ import { SURGE } from './wave.js';
 import { FRAY } from './loom.js';
 import { Flume } from './land.js';
 import { Shore } from './shore.js';
+import { Ice } from './ice.js';
+import { Under, CAVE } from './under.js';
+import { FROST } from './icefield.js';
 
-const LANDS = { flume: Flume, shore: Shore };
+const LANDS = { flume: Flume, shore: Shore, ice: Ice, under: Under };
 
 const a = V(), b = V(), c = V(), n = V(), up = V(), q1 = Q(), q2 = Q(), eu = new THREE.Euler(), M4 = new THREE.Matrix4();
 // ---- balance
@@ -41,10 +44,10 @@ export class Game {
   // ---------------------------------------------------------------- the place
   loadPlace(m) {
     const key = [m.place, m.seed, m.sky, m.land, m.shift, m.ground && JSON.stringify(m.ground), m.home, this.quality].join(); if (this.placeKey === key) return; this.placeKey = key; for (const x of this.blocks) x.dispose(); this.blocks.length = 0; this.clearCaps();
-    const keep = this.layout(m); this.spaceArgs = [m.seed, { place: m.place, sky: m.sky, nova: m.nova, planet: m.planet, front: m.front, home: m.home, sunAt: m.sunAt, keep, rocks: m.rocks }]; this.relook(); this.land?.dispose(); this.land = m.land ? new LANDS[m.land](this.scene, this.quality, m.shift || 0, m.ground) : null; this.furnish(m);
+    const keep = this.layout(m); this.spaceArgs = [m.seed, { place: m.place, sky: m.sky, nova: m.nova, planet: m.planet, front: m.front, home: m.home, sunAt: m.sunAt, keep, rocks: m.rocks }]; this.relook(); this.land?.dispose(); this.land = m.land ? new LANDS[m.land](this.scene, this.quality, m.shift || 0, m.ground) : null; this.land?.sun?.(this.space); this.furnish(m);
   }
   // The same place again, everything where it was, in the chosen light.
-  relook() { if (!this.spaceArgs) return; this.space?.dispose(); const [seed, o] = this.spaceArgs; this.space = new Space(this.scene, this.renderer, seed, { ...o, quality: this.quality }); }
+  relook() { if (!this.spaceArgs) return; this.space?.dispose(); const [seed, o] = this.spaceArgs; this.space = new Space(this.scene, this.renderer, seed, { ...o, quality: this.quality }); this.land?.sun?.(this.space); }
   setShip(kind) {
     const K = this.ships[kind] ||= (() => { const s = makeShip(kind, coat(kind)); s.userData.mat.userData.u.hotC.value.set(1, .35, .1); this.scene.add(s); return s; })(); for (const k in this.ships) this.ships[k].visible = k === kind; this.ship = K; this.kind = kind; this.J = SHIPS[kind] || LENT[kind]; this.eye.fromArray(K.userData.eye || [0, 1.4, -2]); this.K = SKILLS[this.J.skill]; this.dress(kind);
   }
@@ -66,7 +69,7 @@ export class Game {
   base(run, threat = 0) {
     this.run = run || null; const M = this.M = mods(this.run, LENT[this.kind] ? save.ship : this.kind), D = this.D = harder(mode.free ? LEVELS.free : LEVELS[settings.level] || LEVELS.normal, threat); M.wing *= D.wing; this.clearAll(); const p = this.p; p.sx = p.sy = p.bank = p.hid = 0; p.speed = 172; this.C = this.gunType || CANNONS.pulse;
     this.hullMax = Math.round(this.J.hull * M.hull); this.shMax = Math.round(this.J.shield * M.shield); this.msl = this.J.msl; this.rails = Array(LENT[this.kind] ? 0 : this.J.rails + M.rail).fill(1); this.sp = this.spMax = Math.max(1, Math.round(this.J.sp * this.W.sp * M.sp)); this.flareMax = D.flare * M.flares; this.skillMax = this.K.wait * M.skill;
-    Object.assign(this, { hull: this.hullMax, sh: this.shMax, sinceHit: 9, boost: 1, boostLock: false, boosting: 0, braking: 0, drift: 0, gunT: 0, gunN: 0, heat: 0, over: false, rest: false, heatT: 9, time: 0, score: 0, kills: 0, mine: 0, target: null, lock: 0, locked: false, slow: 1, slowT: 0, out: 0, warnT: 0, incoming: false, inc: null, endT: 0, result: null, hitT: 0, killT: 0, kick: 0, combo: 0, comboT: 0, flash: 0, freeze: 0, dead: false, need: 0, reactT: 0, order: 'split', orderT: 0, flareT: 0, decoyT: 0, burstT: 0, pickT: 0, swapT: 0, aimT: 0, tk: 0, grab: 0, veer: 0, help: 0, skim: 0, level: 0, spT: 1, skillT: 0, skillOn: 0, airb: 0, foeGap: 0, near: 1e9, si: -1, said: {}, aimed: false, peek: 0, roller: null, wave: null, den: null, hall: null, tower: null, harps: null, cloth: null, time_: 0, tow: null, tug: null, tugT: 0, storm: null, herd: [], buoys: [], rope: 84, seek: [], marks: [], fuse: 0, tint: 0, hullShake: 0 });
+    Object.assign(this, { hull: this.hullMax, sh: this.shMax, sinceHit: 9, boost: 1, boostLock: false, boosting: 0, braking: 0, drift: 0, gunT: 0, gunN: 0, heat: 0, over: false, rest: false, heatT: 9, time: 0, score: 0, kills: 0, mine: 0, target: null, lock: 0, locked: false, slow: 1, slowT: 0, out: 0, warnT: 0, incoming: false, inc: null, endT: 0, result: null, hitT: 0, killT: 0, kick: 0, combo: 0, comboT: 0, flash: 0, freeze: 0, dead: false, need: 0, reactT: 0, order: 'split', orderT: 0, flareT: 0, decoyT: 0, burstT: 0, pickT: 0, swapT: 0, aimT: 0, tk: 0, grab: 0, veer: 0, help: 0, skim: 0, level: 0, spT: 1, skillT: 0, skillOn: 0, airb: 0, foeGap: 0, near: 1e9, si: -1, said: {}, aimed: false, peek: 0, roller: null, wave: null, den: null, hall: null, tower: null, harps: null, cloth: null, crawlers: [], armies: [], whales: [], granny: null, town: null, boats: null, aurora: null, holeAt: null, time_: 0, tow: null, tug: null, tugT: 0, storm: null, herd: [], buoys: [], rope: 84, seek: [], marks: [], fuse: 0, tint: 0, hullShake: 0 });
     this.ship.visible = true; this.ship.userData.mat.userData.u.hot.value = 0; const T = this.ship.userData.tips; this.ribs = (T.length ? T : [[-6, 0, 2], [6, 0, 2]]).slice(0, 2).map(() => this.fx.ribbon('#ffd8b0', .16, .8));
   }
   place(x, y, z, yaw = 0, pitch = 0) { const p = this.p; p.pos.set(x, y, z); p.q.setFromEuler(eu.set(pitch, yaw, 0, 'YXZ')); p.bank = 0; this.derive(); p.vel.copy(p.fwd).multiplyScalar(p.speed); this.cq.copy(p.q); this.placeCam(1, true); }
@@ -194,4 +197,4 @@ export class Game {
 const FLAME = Object.fromEntries(Object.entries(PARTS).filter(([, x]) => x.col).map(([k, x]) => [k, x.col]));
 export const HOT = new THREE.Color(2.4, 1.2, .4), BLUE = new THREE.Color(.4, .9, 2.4);
 const HIT = { o: null }, HOME = V(0, 40, 1750);
-for (const part of [ARMS, FOES, BREAKS, STAGES, SETPIECES, TIDE, SURGE, FRAY]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(part));
+for (const part of [ARMS, FOES, BREAKS, STAGES, SETPIECES, TIDE, SURGE, FRAY, FROST, CAVE]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(part));

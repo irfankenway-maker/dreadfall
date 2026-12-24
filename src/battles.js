@@ -8,6 +8,7 @@ import { Wave, Flotsam, Twister, inWave, mid } from './wave.js';
 import { SEA } from './shore.js';
 import { Armada, Barrel } from './armada.js';
 import { LOOMED } from './nightloom.js';
+import { HUSH } from './icefield.js';
 import { Euler } from 'three';
 const O = 'Sorrel', J = 'Moth', B = 'Kettle', R = 'Vane', LV = 'Long Vigil', DC = 'Dominion Control', NJ = 'Nightjar', T9 = 'Cutter Nine', OV = 'Overseer', PIM = 'Auntie Pim', HM = 'Harbourmaster';
 const DOM = ['halo', 'thorn', 'halo', 'manta'], HARD = ['thorn', 'warden', 'halo', 'manta', 'thorn'];
@@ -194,7 +195,7 @@ const TIDE = {
   ],
 };
 
-export const GREAT = [SIEGE, MILL, TIDE, LOOMED];
+export const GREAT = [SIEGE, MILL, TIDE, LOOMED, HUSH];
 // One act as a mission the game can fly.
 export function act(id, i) { const G = GREAT.find((g) => g.id === id) || GREAT[0], A = G.acts[Math.min(i, G.acts.length - 1)]; return { place: G.place, seed: G.seed, keep: [], ...A, id: G.id, great: { id: G.id, act: i, of: G.acts.length, name: G.name, title: A.title } }; }
 export const greatBy = (id) => GREAT.find((g) => g.id === id);

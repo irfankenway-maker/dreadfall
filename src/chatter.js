@@ -908,6 +908,35 @@ J: It is eating the lamps! It is eating the LAMPS!
 R: Full speed, Spark. Do not count the walls.
 I: Not the good beams! Those were level!
 B: Everything behind you is now much smaller. Keep going.`,
+  getout_ice: `
+O: The roof is right behind you. Faster!
+TB: It is coming down! It sounds like all the plates in the world!
+J: Ice! Ice ice ice ice!
+R: Full speed, Spark. Follow the lamps.
+W: Do not stop to look at it. I would, too. Do not.
+B: Everything behind you is now a very cold drink. Keep going.`,
+  getout_press: `
+O: It is going in. Everyone off the ice, get clear!
+W: Boats away! Boats away! Leave the pots!
+R: Pull up, Spark. That is a lot of machine and a very big splash.
+B: There it goes. Chimneys last.`,
+  killpot: `
+W: One pot down. The ice felt that.
+TB: Crack! That was a good one!
+B: I never thought I would be paid to spill soup.
+W: Good shot. Now the next one.
+TB: It is getting thinner. I can hear the water knocking.
+J: Pots! I love pots! | B: You broke all of ours. | J: I LOVE pots.
+V: Who is leaving fires on my nice clean ice?
+R: Pot down.
+W: That is good lamp oil you are shooting. Worth it.`,
+  killsiphon: `
+TB: She felt that. She is moving.
+V: That is company property!
+W: One pipe less in our sea.
+O: Siphon down. Keep going, Spark.
+V: That was a full tin! Do you know what a full tin COSTS?
+J: Drink THAT! | B: That is what it was doing, Moth.`,
   hooked: `
 P: Got it! Mind it does not swing.
 O: Buoy on the cable. Now find a crown to throw it at.
@@ -945,14 +974,14 @@ U: She will need that to see with!`,
 // How much a line matters: a higher one cuts in on a lower one. Everything not named here is a 2.
 export const PRIO = { missile: 3, low: 3, again: 3, time: 3, shielddown: 3, core: 3, homehit: 3, scramble: 3, hunter: 4, dying: 4, getout: 4, gleanopen: 4, gleandown: 4, torn: 3, shipdown: 4, down: 5, win: 5, late: 5, open: 4, stage: 4 };
 // Seconds before the same subject comes up again, and how often it is mentioned at all.
-export const REST = { smoking: 11, kill: 4, killclan: 4, part: 7, wing: 9, streak: 10, missile: 10, dodge: 8, flared: 8, hit: 10, low: 15, bump: 15, evade: 9, miss: 14, special: 14, far: 14, rail: 12, longshot: 8, closekill: 9, rocket: 18, laser: 18, hole: 12, friend: 6, more: 9, torps: 9, killtorp: 5, killpod: 5, killsite: 8, killcage: 10, killeye: 16, hooked: 15, torn: 5, gleanopen: 8, skill: 18, lostfoe: 20, lostally: 20, newfoe: 30, newally: 30 };
-export const ODDS = { smoking: .6, kill: .75, killclan: .8, part: .55, wing: .6, dodge: .8, hit: .6, evade: .7, miss: .5, special: .5, far: .5, rail: .5, longshot: .8, closekill: .7, rocket: .4, laser: .6, more: .7, killsite: .6, killeye: .5, hooked: .7, skill: .7 };
+export const REST = { smoking: 11, kill: 4, killclan: 4, part: 7, wing: 9, streak: 10, missile: 10, dodge: 8, flared: 8, hit: 10, low: 15, bump: 15, evade: 9, miss: 14, special: 14, far: 14, rail: 12, longshot: 8, closekill: 9, rocket: 18, laser: 18, hole: 12, friend: 6, more: 9, torps: 9, killtorp: 5, killpod: 5, killsite: 8, killcage: 10, killpot: 9, killsiphon: 7, killeye: 16, hooked: 15, torn: 5, gleanopen: 8, skill: 18, lostfoe: 20, lostally: 20, newfoe: 30, newally: 30 };
+export const ODDS = { smoking: .6, kill: .75, killclan: .8, part: .55, wing: .6, dodge: .8, hit: .6, evade: .7, miss: .5, special: .5, far: .5, rail: .5, longshot: .8, closekill: .7, rocket: .4, laser: .6, more: .7, killsite: .6, killeye: .5, killpot: .5, hooked: .7, skill: .7 };
 
 const parse = (s) => s.split(' | ').map((l) => { const i = l.indexOf(': '); return [l.slice(0, i), l.slice(i + 2).trim()]; });
 export const TALK = Object.fromEntries(Object.entries(T).map(([k, s]) => [k, s.trim().split('\n').map(parse)]));
 // The Dominion names its pilots after what is left when a light goes out. Raiders name themselves.
 export const ASHES = ['Cinder', 'Soot', 'Umber', 'Slate', 'Pitch', 'Murk', 'Gloom', 'Ash', 'Tar', 'Flint', 'Smoke', 'Clinker'];
 export const RAIDERS = ['Two-Teeth', 'Barnacle', 'Old Nan', 'Crowbar', 'Thimble', 'Gristle', 'Spoons', 'Lucky Pat', 'Dent', 'Weevil', 'Patches', 'Uncle Bolt', 'Mudlark', 'Ratchet'];
-export const NAMES = { O: 'Sorrel', J: 'Moth', B: 'Kettle', R: 'Vane', T: 'Marigold', C: 'Dominion Control', A: 'Admiral Crane', M: 'Vesper', Q: 'Jessamy Rake', X: 'Courier', P: 'Auntie Pim', U: 'Harbourmaster', I: 'Thrum', N: 'Pell' };
+export const NAMES = { O: 'Sorrel', J: 'Moth', B: 'Kettle', R: 'Vane', T: 'Marigold', C: 'Dominion Control', A: 'Admiral Crane', M: 'Vesper', Q: 'Jessamy Rake', X: 'Courier', P: 'Auntie Pim', U: 'Harbourmaster', I: 'Thrum', N: 'Pell', W: 'Hesk', V: 'Grist', TB: 'Tobb' };
 export const POOLS = { H: ['Hearth bridge', 'Hearth deck'], L: ['Torch Two', 'Flare Six', 'Ember One', 'Taper Four'], S: ['Dominion bridge', 'Dominion gunnery'], K: ['Depot crew', 'Dock crew'], Y: ['Quiet Harvest', 'Second Lantern', 'Tin Whistle', 'Old Promise', 'Kind Regards', 'Long Table'] };
-export const OURS = new Set(['Y', 'P', 'O', 'J', 'B', 'R', 'w', 'v', 'H', 'L', 'T', 'Q']);
+export const OURS = new Set(['Y', 'P', 'O', 'J', 'B', 'R', 'w', 'v', 'H', 'L', 'T', 'Q', 'W', 'TB']);
