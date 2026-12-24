@@ -19,7 +19,7 @@ export function makeRadio({ game, box, sound }) {
     for (const k in WING) if (W.includes(WING[k])) c[k] = WING[k]; const w = mix(W); if (w[0]) c.w = w[0]; if (w[1]) c.v = w[1];
     for (const [a, b, is] of [['E', 'F', dom], ['D', 'G', clan]]) { const F = mix(D.filter((d) => is(d) && d !== about)); if (hit && is(about)) { c[a] = sign(about); c.foe = hit.name; } else if (F[0]) { const d = F.shift(); c[a] = sign(d); c[a + 'o'] = d; } if (F[0]) { c[b] = sign(F[0]); c[b + 'o'] = F[0]; } }
     if (ship) { c.ship = (SHIPNAME[ship.kind] || 'ship').toLowerCase(); if (ship.kind !== 'hulk') c.S = POOLS.S; } const has = (f) => hit && f(about) || D.some(f);
-    if (has((d) => d.T.site)) c.K = POOLS.K; if (has((d) => d.type === 'courier')) c.X = NAMES.X; if (has((d) => d.type === 'vesper')) c.M = NAMES.M; if (LATER.includes(id) || has((d) => d.type === 'rake')) c.Q = NAMES.Q; if (game.friend?.hp > 0) c.T = NAMES.T; if (about?.side) c.side = about.side; return c;
+    if (has((d) => d.type === 'pod' || d.type === 'sentry')) c.K = POOLS.K; if (id === 'tide') { c.P = NAMES.P; c.U = NAMES.U; } if (has((d) => d.type === 'courier')) c.X = NAMES.X; if (has((d) => d.type === 'vesper')) c.M = NAMES.M; if (LATER.includes(id) || has((d) => d.type === 'rake')) c.Q = NAMES.Q; if (game.friend?.hp > 0) c.T = NAMES.T; if (about?.side) c.side = about.side; return c;
   }
   // At the start and the end of a battle the enemy may not be on the screen, but is still on the radio.
   const anyone = () => ({ E: `${any(ashes)} 1`, F: `${any(ashes)} 3`, D: raiders[0], G: raiders[1], S: POOLS.S, K: POOLS.K, X: NAMES.X, M: NAMES.M, T: NAMES.T });

@@ -4,6 +4,15 @@ import { loft, panel, blade, both, mirror, box, tube, ball, ringOf } from './geo
 const T3 = Math.PI * 2 / 3;
 
 export const fighters = ({ rot, bubble, engineAt }) => ({
+  // The ferry folk's skimmer: a slim boat on two long curved runners, with a big fan, a fin like a sail and a winch at the back. It flies a man's height above the water.
+  skimmer() {
+    const b = [loft([{ z: -9.2, y: .5, w: .12, h: .16 }, { z: -7, y: .2, w: .8, h: .62 }, { z: -3, y: 0, w: 1.35, h: .95 }, { z: 1.6, y: .1, w: 1.25, h: .95 }, { z: 4.4, y: .3, w: .7, h: .7 }], 'main', 10), loft([{ z: -6.8, y: .34, w: .7, h: .5 }, { z: -3, y: .3, w: 1.38, h: .74 }, { z: 1.4, y: .36, w: 1.28, h: .74 }], 'second', 10), bubble(-4.6, -.6, .8, .82, .78), ball(0, .62, -9.5, .5, 'accent', 1), ringOf(.62, .09, -9.5, 'metal', 12).translate(0, .62, 0)];
+    b.push(...both(loft([{ z: -10.6, y: .7, w: .1, h: .1 }, { z: -9.8, y: -.9, w: .3, h: .22 }, { z: -8, y: -2.1, w: .5, h: .26 }, { z: 2.6, y: -2.4, w: .62, h: .3 }, { z: 5.4, y: -2.2, w: .4, h: .22 }, { z: 6.8, y: -1.7, w: .1, h: .08 }], 'main', 7, 4.4)), ...both(loft([{ z: -4.4, y: -2.06, w: .3, h: .2 }, { z: 2, y: -2.1, w: .36, h: .22 }], 'accent', 6, 4.4)));
+    for (const [z, d] of [[-4.6, 1.5], [1.8, 1.9]]) b.push(...both(blade([1, .2, z], [1, .2, z + d], [4.4, -2.1, z - .4], [4.4, -2.1, z + d - .7], .14, 'second', [.5, .85, 0], .8)));
+    b.push(ringOf(1.75, .22, 5.2, 'second', 18).translate(0, 1.1, 0), ringOf(1.75, .1, 5.6, 'accent', 18).translate(0, 1.1, 0)); for (let i = 0; i < 3; i++) b.push(rot(box(.86, 0, 0, 1.7, .1, .7, 'metal'), 0, 0, i * T3 + .5).translate(0, 1.1, 5.2)); b.push(loft([{ z: 2.6, y: 1.1, w: .2, h: .2 }, { z: 4, y: 1.1, w: .5, h: .5 }, { z: 6, y: 1.1, w: .36, h: .36 }], 'metal', 9));
+    b.push(blade([0, 2.7, 3.6], [0, 2.7, 6.2], [0, 6.6, 6.2], [0, 6.4, 7.8], .12, 'main', [1, 0, 0], .4), blade([0, 4.6, 5.1], [0, 4.6, 6.9], [0, 5.9, 5.9], [0, 5.8, 7.4], .17, 'accent', [1, 0, 0], .6), ...both(tube(1.9, -.2, -6.4, -1, .1, .17, 'metal', 6)), ...both(box(1.9, -.2, -1.4, .5, .5, 1.6, 'second')));
+    b.push(box(0, -.9, 3.6, 1.7, .5, 1.6, 'second'), rot(tube(0, 0, -.9, .9, .52, .52, 'accent', 10), 0, Math.PI / 2, 0).translate(0, -1.1, 4.4), box(0, -1.1, 5.9, .16, .16, 2.4, 'metal')); return { body: b, eng: [[0, 1.1, 6.1, .8]], guns: [[1.9, -.2, -6.6], [-1.9, -.2, -6.6]], tips: [[4.4, -2.2, 6.4], [-4.4, -2.2, 6.4]], fire: '#9affe0', eye: [0, 1.7, -2.6], winch: [0, -1.1, 7] };
+  },
   // Swing-sail fighter: a pod in front of one tall lantern ring, with two long sails that lean forward and drop when it runs.
   lodestar() {
     const b = [loft([{ z: -8.2, y: -.3, w: .3, h: .22 }, { z: -6.8, y: -.12, w: 1.0, h: .7 }, { z: -3.6, y: .1, w: 1.45, h: 1.15 }, { z: .6, y: .1, w: 1.2, h: 1.1 }, { z: 4.4, y: 0, w: .8, h: .8 }], 'main', 10), bubble(-6, -1.4, .95, .86, .72), box(0, 1.2, .8, .7, .5, 3, 'second'), ringOf(2.3, .34, 4.4, 'second', 18), ringOf(2.3, .16, 5.0, 'accent', 18), loft([{ z: 2.6, w: .7, h: .7 }, { z: 4.6, w: 1.25, h: 1.25 }, { z: 6.6, w: .95, h: .95 }], 'metal', 12)];

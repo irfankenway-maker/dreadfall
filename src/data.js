@@ -19,6 +19,8 @@ export const SHIPS = {
   turncoat: { name: 'Turncoat', nick: 'Captured hoop fighter', cost: 7500, skill: 'colours', about: 'One of theirs, painted by us. Please tell our gunners before you take off.', pros: ['Nothing turns tighter', 'Enemies rarely fire missiles at it', 'Tiny and hard to hit'], cons: ['No shield at all', 'Few seekers'], speed: 1.14, turn: 1.36, hull: 150, shield: 0, msl: 32, sp: 7, gun: 1.3, stealth: .5, size: .72, coat: ['#8a3f5a', '#2f2838', '#f5b04a', 'Checker', 'satin'] },
 };
 for (const k in SHIPS) SHIPS[k] = { ...STOCK, ...SHIPS[k] };
+// Lent for one battle, never in the hangar.
+export const LENT = { skimmer: { ...STOCK, name: 'Skimmer', nick: 'Ferry boat', skill: 'burst', about: 'It has crossed these flats every spring for sixty years.', speed: .92, turn: 1.12, hull: 150, shield: 105, msl: 0, rails: 0, sp: 6, gun: 1.15, cool: 1.2, size: .95, coat: ['#f1e6cf', '#2f6f6c', '#f07a4a', 'Plain', 'satin'] } };
 // One trick per ship. wait = seconds until it is ready again, last = how long it lasts.
 export const SKILLS = {
   overcharge: { name: 'Overcharge', about: 'For five seconds the lasers fire twice as fast and never overheat.', wait: 24, last: 5 },
@@ -120,6 +122,7 @@ export const PARTS = {
   siege: { slot: 'eye', name: 'Siege computer', from: 'a frigate', up: { ripper: .28 }, down: { lock: .12 } },
   // prototypes: nothing given up for what they do. Only the higher threats have them.
   // One from each Great Battle, and from nowhere else.
+  moonpearl: { slot: 'engine', name: 'Moonpearl', from: 'the Long Tide', rare: true, great: true, up: { push: .2, turn: .07, top: .05 }, down: {}, col: '#9affe6' },
   sunspark: { slot: 'core', name: 'Sunspark', from: 'the Sunmill', rare: true, great: true, up: { gun: .13, cool: .15, crack: .15 }, down: {} },
   vigillamp: { slot: 'shield', name: 'Vigil lamp', from: 'the Siege of Ovandis', rare: true, great: true, up: { shield: .2, regen: .2, medic: .01 }, down: {} },
   comet: { slot: 'engine', name: 'Comet drive', from: 'threat 3 and higher', rare: true, proto: true, up: { push: .3, top: .08, turn: .04 }, down: {}, col: '#ffe08a' },
@@ -246,6 +249,6 @@ export function resetSave() { const paint = save.paint; store?.removeItem(mode.f
 export function setFree(on) { persist(); mode.free = on; store?.setItem(MODE, on ? 'free' : 'pilot'); for (const k of Object.keys(save)) delete save[k]; Object.assign(save, read()); }
 
 // ---------------------------------------------------------------- paint: three colours, a pattern and a finish per ship
-export const factory = (id) => { const [main, second, accent, pattern, finish] = SHIPS[id].coat; return { main, second, accent, pattern, finish }; };
+export const factory = (id) => { const [main, second, accent, pattern, finish] = (SHIPS[id] || LENT[id]).coat; return { main, second, accent, pattern, finish }; };
 const HEX = /^#[0-9a-f]{6}$/i;
 export const coat = (id) => { const f = factory(id), x = save.paint[id]; return !x ? f : { main: HEX.test(x.main) ? x.main : f.main, second: HEX.test(x.second) ? x.second : f.second, accent: HEX.test(x.accent) ? x.accent : f.accent, pattern: x.pattern || f.pattern, finish: x.finish || f.finish }; };

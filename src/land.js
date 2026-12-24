@@ -52,4 +52,3 @@ export class Flume {
   }
   dispose() { this.g.removeFromParent(); this.g.traverse((o) => o.geometry?.dispose()); this.rock.dispose(); this.fireMesh.material.dispose(); }
 }
-export const LANDS = { flume: Flume };

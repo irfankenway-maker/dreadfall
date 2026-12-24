@@ -16,7 +16,7 @@ export const ARMS = {
   range(r = STD.range) { return r * this.M.range * this.J.range; },
   // Orders the enemy nearest to the nose first, mission targets a little ahead of the rest, and turrets and strays after them.
   rank(d) { return d.ang * 760 + d.dist * .42 - (d.must ? 190 : 0) + (d.dist > 2600 ? 900 : 0) + (d.gunner ? 330 : 0) + (d.extra ? 260 : 0) + (d.type === 'mine' ? 500 : 0) - (d.tail && d.dist < 900 ? 150 : 0); },
-  choose(skip) { let best = null, bs = 1e9; for (const d of this.foes) { if (d === skip || d.turned > 0) continue; const s = this.rank(d); if (s < bs) { bs = s; best = d; } } return best; },
+  choose(skip) { let best = null, bs = 1e9; for (const d of this.foes) { if (d === skip || d.turned > 0 || d.type === 'gleaneye' && (d.dist > 620 || this.tow)) continue; const s = this.rank(d); if (s < bs) { bs = s; best = d; } } return best; },
   aim(t, by) { this.target = t; this.lock = 0; this.locked = false; this.tk = this.aimT = 0; if (by) { this.pickT = 7; play('tap'); } },
   quit() { this.target = null; this.beamT = 0; this.salvo = null; this.locked = this.firing = this.aimed = this.onIt = false; this.lock = 0; this.seek = []; input.missile = input.special = input.next = input.flare = input.skill = false; },
   // What your streak, your speed and a battered hull add to everything you fire.
@@ -25,7 +25,7 @@ export const ARMS = {
   arms(dt) {
     const p = this.p, W = this.W, M = this.M, C = this.C; this.flares(dt); this.dronesFly(dt); for (const d of this.foes) { b.subVectors(d.pos, p.pos); d.dist = b.length(); d.ang = Math.acos(clamp(b.dot(p.fwd) / (d.dist || 1), -1, 1)); } if (this.dead || this.result) return this.quit();
     // target: stays until it is destroyed, you switch, or you clearly line up on another one
-    this.aimT += dt; this.pickT -= dt; let t = this.target; if (t && (t.gone || !this.foes.includes(t))) t = null; if (!t) { t = this.choose(); if (t !== this.target) this.aim(t); }
+    this.aimT += dt; this.pickT -= dt; let t = this.target; if (t && (t.gone || !this.foes.includes(t) || t.type === 'gleaneye' && this.pickT < 0 && (this.tow || t.dist > 800))) t = null; if (!t) { t = this.choose(); if (t !== this.target) this.aim(t); }
     if (input.next) { input.next = false; const l = this.foes.filter((d) => d !== t && d.dist < 3200).sort((x, y) => (x.seen > this.t - 5) - (y.seen > this.t - 5) || this.rank(x) - this.rank(y)); if (l[0]) { if (t) t.seen = this.t; this.aim(t = l[0], true); } }
     if (t && this.pickT < 0 && (t.ang > .5 || t.gunner && t.ang > .2)) { const o = this.choose(t); this.swapT = o && o.ang < .3 && o.dist < this.range() ? this.swapT + dt : 0; if (this.swapT > .55) { this.swapT = 0; this.aim(t = o); } } else this.swapT = 0;
     if (t) {   // lock: hold the target inside the seeker's view and range
@@ -33,7 +33,7 @@ export const ARMS = {
       if (can) { this.lock = Math.min(1, this.lock + dt / (STD.lock * this.D.lock) * M.lock * this.J.lock); this.tk -= dt; if (this.lock < 1 && this.tk <= 0) { this.tk = .13; play('tick'); } if (this.lock >= 1 && was < 1) { this.locked = true; play('lock'); buzz(18); } } else { this.lock = Math.max(0, this.lock - dt * 2.2); if (this.lock < .6) this.locked = false; }
     }
     this.lasers(dt, t); this.special(dt, t); const quick = STD.reload * M.load * (this.order === 'form' ? .7 : 1), full = () => this.rails.filter((x) => x >= 1).length; this.rails.forEach((r, i) => { if (r < 1 && this.msl > full()) this.rails[i] = Math.min(1, r + dt / quick); });
-    if (input.missile && this.G?.goal === 'shot' && this.sunshot()) input.missile = false; if (input.missile) { input.missile = false; const i = this.rails.findIndex((r) => r >= 1); if (!this.locked) this.onEvent('nolock', t && !this.inRange ? 'Too far to lock' : 'Not locked yet'); else if (i < 0) this.onEvent('nolock', this.msl ? 'Reloading' : 'No seekers left'); else { this.rails[i] = 0; if (!this.D.free) this.msl--; this.launch('me', t, this.from(i % 2 ? 3 : -3, -1.4, -1), p.vel, STD); buzz(35); } }
+    if (input.missile && this.G?.goal === 'shot' && this.sunshot()) input.missile = false; if (input.missile && this.skims) { input.missile = false; this.cast(); } if (input.missile) { input.missile = false; const i = this.rails.findIndex((r) => r >= 1); if (!this.locked) this.onEvent('nolock', t && !this.inRange ? 'Too far to lock' : 'Not locked yet'); else if (i < 0) this.onEvent('nolock', this.msl ? 'Reloading' : 'No seekers left'); else { this.rails[i] = 0; if (!this.D.free) this.msl--; this.launch('me', t, this.from(i % 2 ? 3 : -3, -1.4, -1), p.vel, STD); buzz(35); } }
   },
   from(x, y, z) { return b.set(x, y, z).applyMatrix4(this.ship.matrixWorld); },
 
@@ -52,7 +52,7 @@ export const ARMS = {
   leadOf(d, out, from = this.p.pos) { return out.copy(d.pos).addScaledVector(d.vel, d.pos.distanceTo(from) / this.C.speed); },
   offLead(d) { this.leadOf(d, c).sub(this.p.pos).normalize(); return Math.acos(clamp(c.dot(this.p.fwd), -1, 1)); },
   // How much a laser does to this particular thing.
-  bite2(d, o) { const M = this.M, C = o.C; if (!C) return o.dmg; const cover = d.sh > 0 || d.type === 'dome' || d.type === 'node'; let k = cover ? C.shield : C.hull; if (d === this.target && this.locked) k *= M.crack; if (solid(d)) k *= M.ripper; return o.dmg * k; },
+  bite2(d, o) { const M = this.M, C = o.C; if (!C) return o.dmg; const cover = d.sh > 0 || d.type === 'dome' || d.type === 'drum' || d.type === 'node'; let k = cover ? C.shield : C.hull; if (d === this.target && this.locked) k *= M.crack; if (solid(d)) k *= M.ripper; return o.dmg * k; },
 
   // ---------------------------------------------------------------- special weapons
   use(k) { if (!this.D.free) this.sp -= k; this.spT = Math.max(0, this.spT - k / this.slots); },
@@ -152,7 +152,7 @@ export const ARMS = {
     const R = W.splash || (!ally && W === STD && this.M.frag ? 95 : 0), at = d.pos.clone(); if (R) { for (const o of [...this.foes]) if (o !== d && !(o.turned > 0) && o.pos.distanceTo(at) < R + o.T.r) this.damage(o, dmg * (W.splash ? .6 : .35 * this.M.frag), ally); if (W.splash) { play('boom', .8); this.shake = Math.max(this.shake, clamp(.6 - d.dist / 1800, 0, .5)); } } this.damage(d, ally && d.must && this.order !== 'attack' ? Math.min(dmg, Math.max(0, d.hp - d.max * .12)) : dmg, ally);
   },
   // Something that goes off in the open: the ion torpedo, or a heavy one that met the hull first.
-  burst(at, W, m) { at = at.clone(); const R = W.splash, dmg = W.dmg * this.M.sdmg * this.hot(); if (W.stun) { this.fx.ion(at, 2.6); play('ion'); } else { this.fx.boom(at, 1.6); play('boom', .9); } this.shake = Math.max(this.shake, clamp(.7 - at.distanceTo(this.p.pos) / 1500, 0, .5)); for (const o of [...this.foes]) { const D = o.pos.distanceTo(at) - o.T.r; if (D > R || o.turned > 0) continue; this.hitT = .16; if (W.stun && !o.T.ace) o.jam = Math.max(o.jam || 0, W.stun); this.damage(o, dmg * (W.dome && (o.type === 'dome' || o.type === 'node' || o.sh > 0) ? W.dome : 1) * (solid(o) ? this.J.ships : this.J.air) * (1 - .4 * clamp(D / R, 0, 1))); } },
+  burst(at, W, m) { at = at.clone(); const R = W.splash, dmg = W.dmg * this.M.sdmg * this.hot(); if (W.stun) { this.fx.ion(at, 2.6); play('ion'); } else { this.fx.boom(at, 1.6); play('boom', .9); } this.shake = Math.max(this.shake, clamp(.7 - at.distanceTo(this.p.pos) / 1500, 0, .5)); for (const o of [...this.foes]) { const D = o.pos.distanceTo(at) - o.T.r; if (D > R || o.turned > 0) continue; this.hitT = .16; if (W.stun && !o.T.ace) o.jam = Math.max(o.jam || 0, W.stun); this.damage(o, dmg * (W.dome && (o.type === 'dome' || o.type === 'drum' || o.type === 'node' || o.sh > 0) ? W.dome : 1) * (solid(o) ? this.J.ships : this.J.air) * (1 - .4 * clamp(D / R, 0, 1))); } },
   blast(at, R, dmg, first, k = .35) { this.fx.boom(at, k); play('boom', k * .8); if (first) this.damage(first, dmg); for (const o of [...this.foes]) if (o !== first && !(o.turned > 0) && o.pos.distanceTo(at) < R + o.T.r) this.damage(o, dmg * .7); },
   // The singularity: pulls fighters in, tears turrets off, and collapses.
   openHole(at) { this.holes.push({ p: at.clone(), t: 0, life: 4 + this.M.salvo }); play('hole2'); this.call('hole'); },

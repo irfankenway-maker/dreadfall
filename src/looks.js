@@ -39,10 +39,10 @@ const CALM_SKY = `void main(){ vec3 p = normalize(d), q = p + sd; float w1 = fb3
 const vivid = { name: 'Colourful', about: 'Bright skies in three colours, with strong light.', sky: VIVID_SKY, skies: VIVID, rocks: VIVID_ROCK, lava: [['#5a2c34', '#2c1424', '#90483c', '#ff6418'], ['#4a2c5a', '#241038', '#8a4a80', '#ff3a6a']], hot: 2.4, paint: 1, ink: 1,
   stars: [700, 1500, 2300], star: [.5, 7, 7], dust: [140, 220, 320], streak: .8, halo: [7200, .7], disc: [1500, 26], env: 1.15, amb: .012, sun: 5, rim: .55,
   glow: .62, split: .12, flare: [.34, .1], sat: 1.14, edge: .26, fire: [4.4, 2.4, .8], blush: [.8, .06, .3], blast: [[2.4, 2.1, 2], [.9, .6, .5]], flash: [260, 6, .55, .06], wave: [1.1, 1.1], bolt: [1.1, 1.6], lamp: [1, .85] };
-const calm = { name: 'Calm', about: 'Dark, quiet skies with soft light.', sky: CALM_SKY, skies: CALM, rocks: CALM_ROCK, lava: [['#5a2c34', '#2c1424', '#90483c', '#ff6418'], ['#4a2c5a', '#241038', '#6a4458', '#e8543a']], hot: 1.6, paint: .78, ink: .92,
+const calm = { air: .74, name: 'Calm', about: 'Dark, quiet skies with soft light.', sky: CALM_SKY, skies: CALM, rocks: CALM_ROCK, lava: [['#5a2c34', '#2c1424', '#90483c', '#ff6418'], ['#4a2c5a', '#241038', '#6a4458', '#e8543a']], hot: 1.6, paint: .78, ink: .92,
   stars: [420, 800, 1200], star: [.35, 9, 5], dust: [90, 130, 180], streak: .45, halo: [6000, .42], disc: [1300, 20], env: 1.45, amb: .014, sun: 5, rim: .55,
   glow: .5, split: .045, flare: [.34, .1], sat: 1.02, edge: .34, fire: [3.2, 1.7, .85], blush: [.4, .07, .12], blast: [[1.7, 1.5, 1.4], [.6, .42, .35]], flash: [260, 6, .55, .06], wave: [.6, .55], bolt: [1.1, 1.6], lamp: [1, .85] };
-const glow = { ...calm, name: 'Calm, bright lights', about: 'Quiet skies, with lasers, blasts and the sun turned up.',
+const glow = { ...calm, air: .84, name: 'Calm, bright lights', about: 'Quiet skies, with lasers, blasts and the sun turned up.',
   halo: [6600, .62], disc: [1400, 26], sun: 5.4, rim: .7, glow: .68, flare: [.5, .17], sat: 1.07, fire: [4, 2, .84], blast: [[2.1, 1.8, 1.7], [.95, .62, .5]], flash: [340, 8.5, .65, .07], wave: [.75, .55], bolt: [1.75, 1.8], lamp: [1.4, 1.35] };
 export const LOOKS = { vivid, calm, glow };
 export const look = () => LOOKS[settings.light] || glow;

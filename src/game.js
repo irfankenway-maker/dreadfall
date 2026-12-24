@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { pad } from './pad.js';
 import { V, Q, Y, RIGHT, FRONT, FWD, clamp, damp, wrap, face } from './math.js';
-import { SHIPS, WEAPONS, CANNONS, LEVELS, SKILLS, PARTS, fitted, mods, mode, coat } from './data.js';
+import { save, SHIPS, LENT, WEAPONS, CANNONS, LEVELS, SKILLS, PARTS, fitted, mods, mode, coat } from './data.js';
 import { harder } from './threat.js';
 import { MISSIONS } from './campaign.js';
 import { makeShip, makeMissile, animate, repaint, outfit } from './ships.js';
@@ -14,7 +14,12 @@ import { ARMS } from './arms.js';
 import { FOES } from './foes.js';
 import { STAGES } from './stages.js';
 import { SETPIECES } from './setpiece.js';
-import { LANDS } from './land.js';
+import { TIDE } from './cable.js';
+import { SURGE } from './wave.js';
+import { Flume } from './land.js';
+import { Shore } from './shore.js';
+
+const LANDS = { flume: Flume, shore: Shore };
 
 const a = V(), b = V(), c = V(), n = V(), up = V(), q1 = Q(), q2 = Q(), eu = new THREE.Euler(), M4 = new THREE.Matrix4();
 // ---- balance
@@ -33,13 +38,13 @@ export class Game {
   }
   // ---------------------------------------------------------------- the place
   loadPlace(m) {
-    const key = [m.place, m.seed, m.sky, m.land, m.shift, this.quality].join(); if (this.placeKey === key) return; this.placeKey = key; for (const x of this.blocks) x.dispose(); this.blocks.length = 0; this.clearCaps();
-    const keep = this.layout(m); this.spaceArgs = [m.seed, { place: m.place, sky: m.sky, nova: m.nova, planet: m.planet, front: m.front, keep, rocks: m.rocks }]; this.relook(); this.land?.dispose(); this.land = m.land ? new LANDS[m.land](this.scene, this.quality, m.shift || 0) : null; this.furnish(m);
+    const key = [m.place, m.seed, m.sky, m.land, m.shift, m.ground && JSON.stringify(m.ground), this.quality].join(); if (this.placeKey === key) return; this.placeKey = key; for (const x of this.blocks) x.dispose(); this.blocks.length = 0; this.clearCaps();
+    const keep = this.layout(m); this.spaceArgs = [m.seed, { place: m.place, sky: m.sky, nova: m.nova, planet: m.planet, front: m.front, keep, rocks: m.rocks }]; this.relook(); this.land?.dispose(); this.land = m.land ? new LANDS[m.land](this.scene, this.quality, m.shift || 0, m.ground) : null; this.furnish(m);
   }
   // The same place again, everything where it was, in the chosen light.
   relook() { if (!this.spaceArgs) return; this.space?.dispose(); const [seed, o] = this.spaceArgs; this.space = new Space(this.scene, this.renderer, seed, { ...o, quality: this.quality }); }
   setShip(kind) {
-    const K = this.ships[kind] ||= (() => { const s = makeShip(kind, coat(kind)); s.userData.mat.userData.u.hotC.value.set(1, .35, .1); this.scene.add(s); return s; })(); for (const k in this.ships) this.ships[k].visible = k === kind; this.ship = K; this.kind = kind; this.J = SHIPS[kind]; this.eye.fromArray(K.userData.eye || [0, 1.4, -2]); this.K = SKILLS[this.J.skill]; this.dress(kind);
+    const K = this.ships[kind] ||= (() => { const s = makeShip(kind, coat(kind)); s.userData.mat.userData.u.hotC.value.set(1, .35, .1); this.scene.add(s); return s; })(); for (const k in this.ships) this.ships[k].visible = k === kind; this.ship = K; this.kind = kind; this.J = SHIPS[kind] || LENT[kind]; this.eye.fromArray(K.userData.eye || [0, 1.4, -2]); this.K = SKILLS[this.J.skill]; this.dress(kind);
   }
   dress(kind) { if (this.ships[kind]) outfit(this.ships[kind], fitted(kind), FLAME); }
   wear(kind) { if (this.ships[kind]) repaint(this.ships[kind].userData.mat, coat(kind)); }
@@ -57,16 +62,16 @@ export class Game {
     this.clearCaps(); for (const x of this.blocks) if (x.live) x.dispose(); this.blocks = this.blocks.filter((x) => !x.live); this.fx.clear(); this.salvo = null; this.beamT = 0; this.beam.k = 0; for (const f of this.crew) f.obj.visible = false; this.endGoal(); this.fall = null;
   }
   base(run, threat = 0) {
-    this.run = run || null; const M = this.M = mods(this.run, this.kind), D = this.D = harder(mode.free ? LEVELS.free : LEVELS[settings.level] || LEVELS.normal, threat); M.wing *= D.wing; this.clearAll(); const p = this.p; p.sx = p.sy = p.bank = p.hid = 0; p.speed = 172; this.C = this.gunType || CANNONS.pulse;
-    this.hullMax = Math.round(this.J.hull * M.hull); this.shMax = Math.round(this.J.shield * M.shield); this.msl = this.J.msl; this.rails = Array(this.J.rails + M.rail).fill(1); this.sp = this.spMax = Math.max(1, Math.round(this.J.sp * this.W.sp * M.sp)); this.flareMax = D.flare * M.flares; this.skillMax = this.K.wait * M.skill;
-    Object.assign(this, { hull: this.hullMax, sh: this.shMax, sinceHit: 9, boost: 1, boostLock: false, boosting: 0, braking: 0, drift: 0, gunT: 0, gunN: 0, heat: 0, over: false, rest: false, heatT: 9, time: 0, score: 0, kills: 0, mine: 0, target: null, lock: 0, locked: false, slow: 1, slowT: 0, out: 0, warnT: 0, incoming: false, inc: null, endT: 0, result: null, hitT: 0, combo: 0, comboT: 0, flash: 0, freeze: 0, dead: false, need: 0, reactT: 0, order: 'split', orderT: 0, flareT: 0, decoyT: 0, burstT: 0, pickT: 0, swapT: 0, aimT: 0, tk: 0, grab: 0, veer: 0, help: 0, skim: 0, level: 0, spT: 1, skillT: 0, skillOn: 0, airb: 0, foeGap: 0, near: 1e9, si: -1, said: {}, aimed: false, peek: 0, roller: null, seek: [], marks: [], fuse: 0, tint: 0, hullShake: 0 });
+    this.run = run || null; const M = this.M = mods(this.run, LENT[this.kind] ? save.ship : this.kind), D = this.D = harder(mode.free ? LEVELS.free : LEVELS[settings.level] || LEVELS.normal, threat); M.wing *= D.wing; this.clearAll(); const p = this.p; p.sx = p.sy = p.bank = p.hid = 0; p.speed = 172; this.C = this.gunType || CANNONS.pulse;
+    this.hullMax = Math.round(this.J.hull * M.hull); this.shMax = Math.round(this.J.shield * M.shield); this.msl = this.J.msl; this.rails = Array(LENT[this.kind] ? 0 : this.J.rails + M.rail).fill(1); this.sp = this.spMax = Math.max(1, Math.round(this.J.sp * this.W.sp * M.sp)); this.flareMax = D.flare * M.flares; this.skillMax = this.K.wait * M.skill;
+    Object.assign(this, { hull: this.hullMax, sh: this.shMax, sinceHit: 9, boost: 1, boostLock: false, boosting: 0, braking: 0, drift: 0, gunT: 0, gunN: 0, heat: 0, over: false, rest: false, heatT: 9, time: 0, score: 0, kills: 0, mine: 0, target: null, lock: 0, locked: false, slow: 1, slowT: 0, out: 0, warnT: 0, incoming: false, inc: null, endT: 0, result: null, hitT: 0, combo: 0, comboT: 0, flash: 0, freeze: 0, dead: false, need: 0, reactT: 0, order: 'split', orderT: 0, flareT: 0, decoyT: 0, burstT: 0, pickT: 0, swapT: 0, aimT: 0, tk: 0, grab: 0, veer: 0, help: 0, skim: 0, level: 0, spT: 1, skillT: 0, skillOn: 0, airb: 0, foeGap: 0, near: 1e9, si: -1, said: {}, aimed: false, peek: 0, roller: null, wave: null, time_: 0, tow: null, tug: null, tugT: 0, storm: null, herd: [], buoys: [], rope: 84, seek: [], marks: [], fuse: 0, tint: 0, hullShake: 0 });
     this.ship.visible = true; this.ship.userData.mat.userData.u.hot.value = 0; const T = this.ship.userData.tips; this.ribs = (T.length ? T : [[-6, 0, 2], [6, 0, 2]]).slice(0, 2).map(() => this.fx.ribbon('#ffd8b0', .16, .8));
   }
   place(x, y, z, yaw = 0, pitch = 0) { const p = this.p; p.pos.set(x, y, z); p.q.setFromEuler(eu.set(pitch, yaw, 0, 'YXZ')); p.bank = 0; this.derive(); p.vel.copy(p.fwd).multiplyScalar(p.speed); this.cq.copy(p.q); this.placeCam(1, true); }
 
   start(mission, ship, weapon, cannon, run) {
     this.arena = mission.arena || ARENA; this.roof = mission.roof || ROOF; this.floor = mission.floor; this.mission = mission; this.W = WEAPONS[weapon]; this.gunType = CANNONS[cannon]; this.setShip(ship); const L = (this.perks = mission.rules || []); this.trophy = 0; this.base(run, mission.threat); if (L.includes('storm')) this.M.regen *= .5; if (L.includes('hot')) this.M.cool *= .72; this.loadPlace(mission); this.level = mission.level ?? (this.D.extra ? MISSIONS.findIndex((m) => m.id === mission.id) * .24 : 0); if (run) this.hull = Math.min(this.hullMax, Math.max(1, run.hull * this.hullMax));
-    this.time = this.timeMax = Math.round(mission.time * this.D.time); this.mode = 'play'; const TW = mission.twist?.id; this.hunted = TW === 'hunted' || L.some((r) => r === 'hunter' || r === 'pair') ? 32 : -1; this.allies = TW === 'alone' ? [] : this.crew; if (TW === 'light' || L.includes('light')) { this.msl = Math.ceil(this.msl * .45); this.sp = this.spMax = Math.ceil(this.sp * .5); }
+    this.time = this.timeMax = Math.round(mission.time * this.D.time); this.mode = 'play'; const TW = mission.twist?.id; this.hunted = TW === 'hunted' || L.some((r) => r === 'hunter' || r === 'pair') ? 32 : -1; this.allies = TW === 'alone' || mission.solo ? [] : this.crew; if (TW === 'light' || L.includes('light')) { this.msl = Math.ceil(this.msl * .45); this.sp = this.spMax = Math.ceil(this.sp * .5); }
     this.place(...(mission.start || [0, 40, 1750])); for (const f of this.allies) { f.obj.visible = true; f.fwd.copy(this.p.fwd); f.up.set(0, 1, 0); f.tg = null; f.away = 0; this.slot(f, f.pos); }
     this.opening = true; if (mission.scene) { this.duels = []; this.hearth = null; mission.scene(this, this.quality); } else this.fleet(mission); if (TW === 'mines' || L.includes('mines')) this.minefield(26); if (mission.crowd !== 0) this.crowd(); else this.crowdN = 0; if (mission.kind) this.onEvent('chat', 'open_' + mission.kind); else this.onEvent('radio', mission.open); this.nextStage(); this.opening = false;
   }
@@ -77,7 +82,7 @@ export class Game {
     this.t += dt; this.beams.length = 0; this.land?.update(dt, this.p); for (const x of this.blocks) x.update(dt, this); if (this.mode === 'menu') return this.menuFly(dt);
     if (this.slowT > 0) { this.slowT -= dt; this.slow = this.slowT > 0 ? .3 : 1; }
     const real = dt; if (this.freeze > 0) { this.freeze -= dt; dt = 0; } else dt *= this.slow; this.dt = dt;   // a beat of stillness on each kill
-    if (dt > 0) { if (!this.dead) this.fly(dt); this.moveCaps(dt); this.arms(dt); this.skill(dt); this.stepGoal(dt); this.ai(dt); this.turrets(dt); this.wing(dt); this.backdrop(dt); this.stepLances(dt); this.stepBurn(dt); this.moveShots(dt); this.moveWrecks(dt); }
+    if (dt > 0) { if (!this.dead) this.fly(dt); this.moveCaps(dt); this.arms(dt); this.skill(dt); this.stepGoal(dt); this.ai(dt); this.turrets(dt); this.wing(dt); this.backdrop(dt); this.stepLances(dt); this.stepBurn(dt); this.stepCable(dt); this.stepStorm(dt); this.moveShots(dt); this.moveWrecks(dt); }
     this.rules(dt, real); this.shake = Math.max(0, this.shake - real * 1.6); this.flash = Math.max(0, this.flash - real * 2.2); this.placeCam(real);
   }
   menuFly(dt) {
@@ -111,8 +116,8 @@ export class Game {
     const t = this.target;   // slight aim help: with the stick nearly still, the nose drifts slowly towards the circle
     if (t && !end && load < .45 && t.dist < 1100 && t.ang < .3 && this.offLead(t) < .14) { this.leadOf(t, c).sub(p.pos).normalize().applyQuaternion(q1.copy(p.q).invert()); const k = 1 - load / .45; yaw += clamp(-c.x * 2, -.14, .14) * k; pitch += clamp(c.y * 2, -.14, .14) * k; }
     this.spin(RIGHT, pitch * dt); this.spin(Y, yaw * dt); this.derive(); if (p.up.y > .1 || Math.abs(p.sy) < .35) { const roll = Math.atan2(p.rt.y, p.up.y); this.spin(FRONT, -roll * Math.min(1, dt * 2.6) * Math.max(0, 1 - Math.abs(p.fwd.y) ** 5)); this.derive(); }
-    this.zoom = damp(this.zoom || 0, input.zoom && !end ? 1 : 0, 11, dt); this.throttle(dt, end, load); if (settings.help && !end) this.avoid(dt); else this.grab = 0; this.edge(dt);
-    const wb = clamp(-(p.sx + this.veer * .5) * (1.2 + this.drift * .35), -1.5, 1.5); p.bank = damp(p.bank, wb, 6.5, dt); b.copy(p.fwd).multiplyScalar(p.speed); p.vel.lerp(b, 1 - Math.exp(-(6 - 5.1 * this.drift) * dt)); p.pos.addScaledVector(p.vel, dt); this.contact(); this.pose(dt, load);
+    this.zoom = damp(this.zoom || 0, input.zoom && !end ? 1 : 0, 11, dt); this.throttle(dt, end, load); const L = this.land, wet = L?.soft && this.skims; if (wet) L.skip = true; if (settings.help && !end) this.avoid(dt); else this.grab = 0; if (wet) this.skate(dt); this.edge(dt);
+    const wb = clamp(-(p.sx + this.veer * .5) * (1.2 + this.drift * .35), -1.5, 1.5); p.bank = damp(p.bank, wb, 6.5, dt); b.copy(p.fwd).multiplyScalar(p.speed); p.vel.lerp(b, 1 - Math.exp(-(6 - 5.1 * this.drift) * dt)); p.pos.addScaledVector(p.vel, dt); this.contact(); if (wet) { L.skip = false; this.float(); } this.pose(dt, load);
   }
   // Collision help: looks along the way ahead and leans the nose away from whatever is in it.
   avoid(dt) {
@@ -123,7 +128,7 @@ export class Game {
   contact() {
     const p = this.p, end = this.result === 'win', g = this.gapAt(p.pos, b); if (g > 5) { if (g < 20) this.skim = 1; return; } const nrm = up.copy(b), d = p.vel.dot(nrm), ram = this.skillOn > 0 && this.J.skill === 'ram'; p.pos.addScaledVector(nrm, 6.5 - g); if (end) return;
     if (d < 0) p.vel.addScaledVector(nrm, -1.6 * d); a.copy(p.vel).normalize().addScaledVector(nrm, .25).normalize(); this.bend(a, .9); this.fx.spark(p.pos, 16, HOT, 110, .5); play('scrape'); if (ram) return; this.shake = Math.max(this.shake, .5);
-    const hard = -d / (p.speed || 1); if (!settings.help && hard > .55 && !this.D.free) return this.hurt(999, true); this.hurt(15 + 34 * clamp(hard, 0, .8), true);
+    const hard = -d / (p.speed || 1); if (!settings.help && hard > .55 && !this.D.free) return this.hurt(999, true); this.hurt((15 + 34 * clamp(hard, 0, .8)) * (this.wave ? .4 : 1), true);
   }
   pose(dt, load) {
     const p = this.p, s = this.ship, on = this.boosting > .55 && !this.firing ? 1 : 0; p.vq.copy(p.q).multiply(q1.setFromAxisAngle(FRONT, p.bank)); s.position.copy(p.pos); s.quaternion.copy(p.vq); if (this.drift > .02) s.quaternion.multiply(q1.setFromAxisAngle(Y, -p.sx * .22 * this.drift)); s.updateMatrixWorld(); animate(s, (.62 + this.boosting * .75) * (1 - this.braking * .6), this.mode === 'menu' ? (this.show ? 0 : 0) : on, dt, this.t, p.bank);
@@ -135,7 +140,8 @@ export class Game {
   patch(k) { if (!this.dead) this.hull = Math.min(this.hullMax, this.hull + this.hullMax * k); }
   hurt(x, crash, from) {
     const p = this.p; if (this.dead || this.result === 'win' || crash && this.sinceHit < .5 && x < 900) return; const M = this.M, ram = this.skillOn > 0 && this.J.skill === 'ram';
-    if (!crash) { if (ram && (!from || c.subVectors(from, p.pos).dot(p.fwd) > 0)) { this.fx.hit(p.pos, BLUE, 1); play('shield'); return; } x *= (1 + this.level * .05) * this.D.hurt * M.tough; if (M.react && this.sinceHit > 1 && this.t > this.reactT) { this.reactT = this.t + 12; this.sinceHit = 0; this.onEvent('note', 'The armour held'); play('shield'); return; } if (M.drift && this.drift > .5) x *= .7; if (M.skim && this.skim > .3) x *= .65; }
+    if (!crash) { if (ram && (!from || c.subVectors(from, p.pos).dot(p.fwd) > 0)) { this.fx.hit(p.pos, BLUE, 1); play('shield'); return; } x *= (1 + this.level * .05) * this.D.hurt * M.tough * (this.G?.soft || 1); if (this.G?.goal === 'ship' && this.G.ships.every((s) => s.dying || s.dead)) x *= .15;   // the fight is won: stray shots may not take it back
+      if (M.react && this.sinceHit > 1 && this.t > this.reactT) { this.reactT = this.t + 12; this.sinceHit = 0; this.onEvent('note', 'The armour held'); play('shield'); return; } if (M.drift && this.drift > .5) x *= .7; if (M.skim && this.skim > .3) x *= .65; }
     const free = this.D.free; this.sinceHit = 0; let y = x; if (this.sh > 0 && x < 900) { const s = Math.min(this.sh, x); this.sh -= s; y = (x - s) * .8; this.shHit = .3; if (from) this.shAt = a.subVectors(from, p.pos).normalize().clone(); play('shield'); buzz(18); if (this.sh <= 0) { this.sh = 0; this.onEvent('note', 'Shield down'); play('break'); if (M.nova) { this.fx.ion(p.pos, 2.4); for (const d of this.foes) if (!d.part && d.dist < 420) d.jam = 4; } } }
     if (y <= 0) { this.shake = Math.max(this.shake, .16); return; } const was = this.hull; this.hull -= y; if (free) this.hull = Math.max(this.hull, this.hullMax * .4); this.flash = Math.min(1, this.flash + y / 18); this.shake = Math.max(this.shake, Math.min(1, .2 + y / 40)); this.ship.userData.mat.userData.u.hot.value = .6; play('hurt'); buzz(y > 10 ? 90 : 30);
     if (this.hull <= 0 && this.run?.lives > 0) { this.run.lives--; this.hull = this.hullMax * .5; this.sh = this.shMax; this.fx.boom(p.pos, 1); play('boom'); this.onEvent('note', 'Second chance used'); this.call('again'); return; }
@@ -186,4 +192,4 @@ export class Game {
 const FLAME = Object.fromEntries(Object.entries(PARTS).filter(([, x]) => x.col).map(([k, x]) => [k, x.col]));
 export const HOT = new THREE.Color(2.4, 1.2, .4), BLUE = new THREE.Color(.4, .9, 2.4);
 const HIT = { o: null }, HOME = V(0, 40, 1750);
-for (const part of [ARMS, FOES, STAGES, SETPIECES]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(part));
+for (const part of [ARMS, FOES, STAGES, SETPIECES, TIDE, SURGE]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(part));

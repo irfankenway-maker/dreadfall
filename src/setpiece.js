@@ -41,7 +41,7 @@ export const SETPIECES = {
       if (!S.fired) { S.fired = true; play('beam', 1); this.shake = Math.max(this.shake, .35); this.fx.light(a, 400, LANCE, 5, .5); } this.beams.push({ a: a.clone(), b: c.clone(), w: 17 * k, col: LANCE, k: 1 }, { a: a.clone(), b: c.clone(), w: 34 * k, col: FIRE, k: .25 }); for (let i = 0; i < 2; i++) this.lamp?.(a.x + b.x * (400 + i * 500), a.y + b.y * (400 + i * 500), a.z + b.z * (400 + i * 500), 520, LANCE, 1.6);
       const d = segDist(a, c, p.pos); S.hurt = (S.hurt || 0) - dt; if (d < 26 && S.hurt <= 0) { S.hurt = .3; this.hurt(15, false, a); this.shake = Math.max(this.shake, .6); } else if (d < 90) this.shake = Math.max(this.shake, .22); for (const f of [...this.foes]) if (!f.part && !f.T.ace && f.pos && segDist(a, c, f.pos) < 24) this.damage(f, 300 * dt, true); return;
     }
-    if ((L.t -= dt) > 0) return; const from = this.caps.filter((S) => S.lance && !S.dead && !S.dying && S.pos.distanceTo(p.pos) < 3000 && S.pos.distanceTo(p.pos) > 260); if (!from.length) { L.t = 1; return; } from.sort((x, y) => this.ahead(y) - this.ahead(x)); const F = from[Math.random() < .7 ? 0 : (Math.random() * from.length) | 0];
+    if ((L.t -= dt) > 0) return; const from = [...this.caps, ...this.herd].filter((S) => S.lance && !S.dead && !S.dying && S.pos.distanceTo(p.pos) < 3000 && S.pos.distanceTo(p.pos) > 260); if (!from.length) { L.t = 1; return; } from.sort((x, y) => this.ahead(y) - this.ahead(x)); const F = from[Math.random() < .7 ? 0 : (Math.random() * from.length) | 0];
     const aim = p.pos.clone().addScaledVector(p.vel, 2.6), side = V().crossVectors(n.subVectors(aim, F.pos).normalize(), Y).normalize(); if (side.dot(p.fwd) < 0) side.negate(); const way = Math.random() < .5 ? 1 : -1; side.addScaledVector(Y, sym(.6)).normalize(); L.at = { from: F, lp: V(...F.lance), aim, side, off: -way * 190, sweep: way * 175, t: 0 }; play('charged'); if (!this.said.lance) { this.said.lance = 1; this.onEvent('note', 'Lance charging. Stay out of the red line'); }
   },
   ahead(S) { a.subVectors(S.pos, this.p.pos); return a.dot(this.p.fwd) / (a.length() + 1); },
@@ -81,11 +81,12 @@ export const SETPIECES = {
     G.lead = clamp(D / 900, 0, 1); const near = clamp(1 - D / 700, 0, 1); this.shake = Math.max(this.shake, near * .42); if ((G.rumble = (G.rumble || 0) - dt) <= 0) { G.rumble = .62; play('boom', .25 + near * .6); } const k = this.quality ? 1 : .5;
     for (let i = 0; i < 3; i++) if (Math.random() < dt * 50 * k) { const x = W.pos.x + sym(60); this.fx.p(x, FIRE_Y + 10, W.pos.z + dir * rnd(60, 260), sym(60), rnd(60, 220), dir * rnd(40, 200), rnd(.7, 1.5), 9, 26, 1, .5, .16, .9, 1); this.fx.spark(a.set(W.pos.x + (Math.random() < .5 ? -1 : 1) * 130, rnd(-60, 160), W.pos.z + dir * rnd(100, 300)), 2, FIRE, 130, .8); }
     this.lamp?.(W.pos.x, FIRE_Y + 60, W.pos.z + dir * 260, 620, FIRE, 1.6); if (D < 0 && this.t > (G.bitT || 0)) { G.bitT = this.t + 1.5; W.pos.z -= dir * 330; this.hurt(46, false, W.pos); p.vel.z += dir * 120; this.fx.boom(p.pos, 1.2); play('scrape'); this.onEvent('note', 'The wheel hit you. Faster!'); }
-    if (D < 260 && !G.tight) { G.tight = true; this.call('getout'); } else if (D > 460) G.tight = false;
+    if (D < 260 && !G.tight) { G.tight = true; this.call('getout_wheel'); } else if (D > 460) G.tight = false;
   },
   // ---------------------------------------------------------------- how the new stages begin, run and read on the screen
   beginGreat(S, G) {
     if (S.run) S.run(this, G); if (S.lances !== undefined) this.lances = S.lances ? { t: 2.5, every: 7, last: 1.5, ...S.lances } : null; if (S.burn !== undefined) this.burn = S.burn;
+    this.beginTide(S, G);
     if (S.goal === 'gates') { this.gates(typeof S.list === 'function' ? S.list(this) : S.list, S); G.left = S.time; if (S.want) this.spawn(S.pool.slice(0, S.want), { must: false }); }
     if (S.goal === 'parts') { const on = S.on.map((t) => this.tagged(t)).filter(Boolean); G.list = []; for (const C of on) { if (!C.parts[0]?.foe) this.man(C); const l = C.parts.filter((P) => S.type.includes(P.type) && !P.dead && (!S.near || S.near(P))); for (const P of l.slice(0, S.n || 99)) { P.foe.must = true; if (!this.foes.includes(P.foe)) this.foes.push(P.foe); G.list.push(P); } } G.of = G.list.length; if (S.want) this.spawn(S.pool.slice(0, S.want), { must: false }); }
     if (S.goal === 'shot') { Object.assign(G, { pins: this.blocks.filter((x) => x.pin && !x.gone && (!S.of || x.wheel.tag === S.of)), shots: [], load: .8, wait: S.wait || 1.6, reach: S.reach || 1250, d: 9e3, ang: 9 }); G.of = G.pins.length; if (S.want) this.spawn(S.pool.slice(0, S.want), { must: false }); }
@@ -93,12 +94,14 @@ export const SETPIECES = {
   },
   stepGreat(dt, G) {
     if (G.goal === 'gates') { const ok = this.stepGates(dt); if (G.want) this.feed(G, G.want, G.gap || 9); if (G.left && !this.D.free && !ok && (G.left -= dt) <= 0) { this.finish('late'); return false; } return ok; }
+    if (G.goal === 'cable' || G.goal === 'tear') return this.stepTide(dt, G);
     if (G.goal === 'shot') { if (G.want) this.feed(G, G.want, G.gap || 10); return this.stepShot(dt); }
     if (G.goal === 'parts') { if (G.want) this.feed(G, G.want, 11); return G.list.every((P) => P.dead); }
     if (G.goal === 'tugs') { if (G.want) this.feed(G, G.want, 10); return this.stepTugs(dt); }
     return false;
   },
   leftGreat(G) {
+    if (G.goal === 'cable' || G.goal === 'tear') return this.leftTide(G);
     if (G.goal === 'shot') return { text: G.text, n: count(G.pins, (P) => P.gone), of: G.of };
     if (G.lead !== undefined) return { text: G.text, n: Math.min(this.ringI, this.rings.length), of: this.rings.length, k: G.lead, ours: true };
     if (G.goal === 'gates') return G.time ? { text: G.text, clock: G.left } : { text: G.text, n: Math.min(this.ringI, this.rings.length), of: this.rings.length };

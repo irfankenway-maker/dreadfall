@@ -3,8 +3,11 @@
 import { course, width, FIRE_Y } from './land.js';
 import { Works, Spout, Stream, Pin, PINS, slider } from './mill.js';
 import { V } from './math.js';
+import { Gleaner, Buoy, Bones, Village } from './gleaner.js';
+import { Wave, Flotsam, Twister, inWave, mid } from './wave.js';
+import { SEA } from './shore.js';
 import { Euler } from 'three';
-const O = 'Sorrel', J = 'Moth', B = 'Kettle', R = 'Vane', LV = 'Long Vigil', DC = 'Dominion Control', NJ = 'Nightjar', T9 = 'Cutter Nine', OV = 'Overseer';
+const O = 'Sorrel', J = 'Moth', B = 'Kettle', R = 'Vane', LV = 'Long Vigil', DC = 'Dominion Control', NJ = 'Nightjar', T9 = 'Cutter Nine', OV = 'Overseer', PIM = 'Auntie Pim', HM = 'Harbourmaster';
 const DOM = ['halo', 'thorn', 'halo', 'manta'], HARD = ['thorn', 'warden', 'halo', 'manta', 'thorn'];
 const duelAll = (g, A, E) => { for (const a of A) for (const e of E) g.duel(a, e); };
 // Far lines of both fleets, for the size of it all. They shoot, but nobody can reach them.
@@ -80,7 +83,7 @@ const FALLS = [[0, -118, -1320], [-10, -40, -1560], [-120, 420, -2100], [-620, 1
 const crush = (g) => { const W = g.roller; for (const S of g.sluices) if (!S.broken && (W.pos.z - S.home.z) * W.way > -300) { S.broken = S.ghost = true; S.g.visible = false; for (let i = 0; i < 4; i++) g.fx.boom(V(S.pos.x + (i - 1.5) * 90, -40 + i * 30, S.pos.z), 2.2); } };
 
 const MILL = {
-  id: 'mill', name: 'The Sunmill', where: 'The broken moon Karrow', col: ['#5a2f9a', '#ff9a3c', '#ffe2a0'], long: 'About 11 minutes', gift: 'sunspark', seed: 43, place: 'moons',
+  id: 'mill', name: 'The Sunmill', where: 'The broken moon Karrow', col: ['#5a2f9a', '#ff9a3c', '#ffe2a0'], long: 'About 14 minutes', gift: 'sunspark', seed: 43, place: 'moons',
   brief: 'The Dominion is milking a star. A river of its fire runs down to the moon Karrow, through a gorge, and into a wheel taller than any ship. Every lamp in their fleet burns with it. Somebody should stop that wheel.',
   acts: [
     { title: 'The burning river', sky: 'dusk', arena: 2800, roof: 950, rocks: .35, keep: [[-620, 260, -900, 420], [60, 0, 60, 420], [600, -260, 1050, 420], [-1050, 580, -1800, 300], [-280, 130, -420, 260], [330, -130, 550, 260], [900, -600, 1750, 300]], start: [760, 240, 1750, .3, -.06], time: 380, level: .6,
@@ -117,19 +120,79 @@ const MILL = {
         { goal: 'gates', text: 'Outrun the wheel', list: (g) => [through(g, 1720, 64), [...spot(2230, 0, 70), 80], through(g, 2700, 64), through(g, 3240, 64), [...spot(3700, 0, 70), 80], through(g, 4240, 64), [...spot(4760, 0, 40), 90], [...spot(5400, 0, 120), 100], [...spot(6000, 0, 330), 120], [...spot(6600, 0, 620), 140]], run(g) { g.roof = 120; }, tick(g, dt, G) { if (g.ringI > 6) g.roof = 1100; G.t += 3 * (G.t < 3); g.roll(dt, G); crush(g); }, say: [[OV, 'Slow down, my girl! Slow down! Not you, pilot!'], [R, 'Half way. It is eating the doors behind you.']], on_(g, i) { if (i === 6) g.onEvent('radio', [[O, 'The mouth of the gorge is ahead. Pull up as soon as you see stars!']]); if (i === 9) { const W = g.roller; for (let k = 0; k < 9; k++) g.after(k * .16, () => { const t = k / 9 * 6.28; g.fx.boom(V(W.pos.x + Math.sin(t) * 60, W.pos.y + Math.cos(t) * 420, W.pos.z + Math.sin(t) * 420), 4); g.shake = Math.max(g.shake, .5); }); g.after(1.3, () => { W.ghost = true; W.g.visible = false; g.fx.boom(W.pos, 9); g.shake = 1; g.roller = null; }); } } },
       ],
       win: [[J, 'We are out! We are out! Where is the wheel?'], [B, 'In about nine thousand places.']] },
-    { title: 'Last light', sky: 'gold', seed: 47, rocks: .5, arena: 3000, roof: 1000, start: [260, 160, 1900, .1, -.03], time: 480, level: .6,
+    { title: 'Last light', sky: 'gold', seed: 47, rocks: .5, arena: 3000, roof: 1000, start: [260, 160, 1900, .1, -.03], time: 580, level: .45,
       scene(g, q) { const R = (g.river = new Stream(g, [[-4600, 2100, -5200], [-2600, 900, -2900], [-1500, 380, -1500], [-1650, 60, 0], [-1250, -300, 1500], [-1900, -1100, 3300]], 62)); R.wild = 130; const [l, e] = lines(g, q, 0); g.hearth = l[0]; g.duel(l[1], e[0]); },
       open: [[O, 'The stream is loose. The star is taking its fire back.'], [R, 'Two tankers are running with whatever they could fill.'], [OV, 'That is forty years of work in those tanks! Leave them be!']],
       stages: [
         { goal: 'ship', ships: ['cistern', 'cistern'], foes: ['halo', 'thorn', 'halo'], text: 'Stop the tankers' },
-        { goal: 'ace', foes: ['overseer', 'thorn', 'halo'], must: ['overseer'], text: 'Beat the Overseer', say: [[OV, 'Fine. I built the wheel, and I can fly, too. I will do this myself.'], [B, 'She really does sound like my grandmother.']] },
-        { goal: 'ship', ships: ['dreadnought'], foes: DOM, mend: .5, dim: true, text: 'Destroy the Harvest Moon', core: [[O, 'Reactor is open. One more light to put out.']], say: [[DC, 'Harvest Moon here. The mill is lost. Take the lantern pilots with it.'], [O, 'Look at her. No mill, no light: half her guns are dark. Last one, Spark.']] },
+        { goal: 'ace', foes: ['overseer', 'thorn', 'halo'], must: ['overseer'], mend: .35, text: 'Beat the Overseer', say: [[OV, 'Fine. I built the wheel, and I can fly, too. I will do this myself.'], [B, 'She really does sound like my grandmother.']] },
+        { goal: 'ship', ships: ['dreadnought'], foes: DOM, mend: .7, soft: .62, dim: true, text: 'Destroy the Harvest Moon', core: [[O, 'Reactor is open. One more light to put out.']], say: [[DC, 'Harvest Moon here. The mill is lost. Take the lantern pilots with it.'], [O, 'Look at her. No mill, no light: half her guns are dark. Last one, Spark.']] },
       ],
       win: [[J, 'Look at the star! It is brighter!'], [O, 'It got its river back.'], [OV, 'Hm. It does look nice. I might build a smaller one.']] },
   ],
 };
 
-export const GREAT = [SIEGE, MILL];
+// ---- the Long Tide: a sea that goes out once a year, and comes back all at once
+const cages = (g, l) => l.forEach(([x, z, gun]) => { g.add('cage', (d) => { d.pos.set(x, SEA + 20, z); d.fwd.set(0, 0, -1); }, { must: true }); if (gun) g.add('sentry', (d) => d.pos.set(x + 60, SEA + 74, z - 40), { must: true }); });
+const chasers = (g, k) => { for (let i = 0; i < k; i++) g.add('halo', (d) => { const z = g.p.pos.z - 640 - i * 130; d.pos.set(...inWave(z, i ? .25 : -.25, .1)); d.fwd.set(0, 0, -1); d.vel.set(0, 0, -230); }, { must: false, extra: true }); };
+const wall = (z, s = 0, u = 0, r = 78) => [...inWave(z, s, u), r];
+
+const TIDE = {
+  id: 'tide', name: 'The Long Tide', where: 'The sea world Ninemere', col: ['#1d6f7a', '#ffb88a', '#8affe0'], long: 'About 14 minutes', gift: 'moonpearl', seed: 45, place: 'shore',
+  brief: 'Once a year the moon pulls the whole sea away from Ninemere, and the sand glows with lanterns. People light one lamp from each and leave them be. This year the Dominion has come to take them all, before the water returns.',
+  acts: [
+    { title: 'The sea goes out', loan: 'skimmer', solo: true, sky: 'ebb', land: 'shore', rocks: 0, crowd: 0, arena: 5200, roof: 170, start: [520, -84, 4500, .22, 0], time: 400, level: .5,
+      ground: { seed: 4, stacks: 70, lights: 700, wide: 5600, keep: [[150, 2300, 380, 2500], [0, -700, 1100], [330, 2130, 260]], beds: [[0, -500, 900], [60, 1700, 700], [300, 3400, 700], [-1400, 400, 900]] },
+      scene(g, q) { g.old = [new Bones(g, 210, 3180, .24, { seed: 7 }), new Bones(g, -120, 1230, -.2, { n: 7, seed: 12, side: -1 })]; new Village(g, 330, 2130, .5); new Gleaner(g, -120, -900, { tag: 'first', yaw: 2.4, path: [[500, -300], [200, -1300], [-600, -900]], hp: .42, eyes: 1, long: 18 }); for (const [x, z] of [[-260, -120], [330, -60], [560, -900], [-560, -1300]]) new Buoy(g, x, z); if (q) { new Gleaner(g, -2900, 300, { far: true, yaw: .4, s: 1.3 }); new Gleaner(g, 2700, -2300, { far: true, yaw: -1.2, s: 1.2 }); } },
+      open: [[PIM, 'Mind the rocks, love. That skimmer is my sister\'s, and she counts the scratches.'], [O, 'Thank you for the loan, Auntie Pim.'], [J, 'Where did the sea go?'], [PIM, 'The moon has it. She gives it back tonight.']],
+      stages: [
+        { goal: 'gates', text: 'Ride out over the flats', list: (g) => { const [A, B] = g.old; return [[440, SEA + 44, 4010, 90], [...A.at(0, 74, 330), 70], [...A.at(0, 84, -40), 70], [...A.at(30, 70, -560), 80], [150, SEA + 30, 2180, 80], [60, SEA + 60, 1760, 80], [...B.at(0, 70, 270), 70], [...B.at(0, 72, -180), 70], [30, SEA + 40, 420, 90]]; }, on_(g, i) { if (i === 1) g.onEvent('radio', [[PIM, 'Straight through the old fellow\'s ribs. He does not mind.']]); if (i === 4) g.onEvent('radio', [[PIM, 'That is my house on the right. Wave!'], [J, 'I waved!']]); if (i === 6) g.onEvent('radio', [[O, 'Look at the sand. It is glowing.'], [PIM, 'Sea lanterns. One lamp lit from each, and then we leave them be. Yours came from here, too.']]); } },
+        { goal: 'air', text: 'Clear the patrol', foes: ['halo', 'halo', 'thorn', 'halo'], say: [[HM, 'Good evening. This beach is closed for the harvest. Do leave by the nearest exit.'], [B, 'He is polite. I never trust polite.']] },
+        { goal: 'cable', of: 'first', text: 'Stop the Gleaner', pool: ['halo', 'halo'], want: 1, gap: 14, run(g) { const M = g.herd.find((x) => x.tag === 'first'); if (M) M.down = (g) => g.onEvent('radio', [[PIM, 'Look at them go! All those lights, straight back to the water.'], [HM, 'That was Dominion property. I shall have to write this down.']]); }, say: [[J, 'What IS that thing?'], [PIM, 'A Gleaner. It rakes up everything that glows.'], [O, 'Lasers will not scratch that shell. Fly close to a storm buoy and your cable will hook it.'], [O, 'Then line up with the crown, wait for green, and throw it.']] },
+      ],
+      win: [[R, 'One down. I count three more, further out.'], [PIM, 'Then you had better hurry. She is getting restless, that moon.']] },
+    { title: 'Storm on the sand', loan: 'skimmer', solo: true, sky: 'storm', land: 'shore', rocks: 0, crowd: 0, arena: 3000, roof: 200, start: [0, -70, 2500, 0, 0], time: 500, level: 1,
+      ground: { seed: 9, stacks: 60, lights: 700, wide: 4800, keep: [[0, 2100, 420, 900], [-700, 300, 620], [820, -100, 620], [0, -1300, 640], [0, 100, 500], [1230, -750, 220], [-1260, 310, 220], [1500, 1500, 260], [-1700, -1700, 520]], beds: [[-700, 300, 700], [820, -100, 700], [0, -1300, 700]] },
+      scene(g, q) { const loop = (x, z, r) => [[x + r, z], [x, z - r], [x - r, z], [x, z + r]]; new Gleaner(g, -700, 300, { yaw: -.6, hp: .46, path: loop(-700, 300, 260) }); new Gleaner(g, 820, -100, { yaw: 2, hp: .46, path: loop(820, -100, 260) }); new Gleaner(g, 0, -1300, { yaw: 3, hp: .46, path: loop(0, -1300, 280) }); for (const [x, z] of [[0, 1500], [-1200, 900], [260, 500], [1300, 500], [-300, -400], [560, -900], [-700, -1500], [-1500, -300]]) new Buoy(g, x, z); new Bones(g, -1700, -1700, .8, { seed: 5 }); new Village(g, 1500, 1500, 2, 8); if (q) new Gleaner(g, -3600, -1500, { far: true, yaw: 1.4, s: 1.3 }); },
+      open: [[R, 'Weather coming in from the west.'], [PIM, 'Good. The buoys drink lightning. They will be nice and full.'], [B, 'And what do we drink?'], [O, 'Three Gleaners on the lantern beds, Spark. Same trick. Watch the rings on the sand, that is where it strikes.']],
+      stages: [
+        { goal: 'cable', storm: 7, text: 'Stop the Gleaners', pool: DOM, want: 2, gap: 9, run(g) { let n = 0; for (const M of g.herd) M.down = (g) => { n++; if (n === 1) g.onEvent('radio', [[HM, 'I say. Would you mind not doing that?'], [J, 'We would not mind!']]); if (n === 2) g.onEvent('radio', [[B, 'That is two. It smells like fish and thunder down there.']]); }; } },
+        { goal: 'air', storm: 9, text: 'Break the cages', foes: ['thorn', 'halo', 'halo'], run(g) { cages(g, [[-1300, 260, 1], [-1220, 360], [1180, -700, 1], [1280, -800], [60, -1700]]); }, say: [[PIM, 'They have got lanterns in cages, the poor things. Would you mind, love?'], [R, 'Guns are watching them. Take the guns first.']] },
+      ],
+      win: [[HM, 'Well. You leave me no choice. I have sent for the old girl.'], [PIM, 'Oh no. Not her.']] },
+    { title: 'Old Thirsty', loan: 'skimmer', solo: true, sky: 'storm', land: 'shore', rocks: 0, crowd: 0, arena: 2600, roof: 330, start: [0, -60, 2100, 0, .04], time: 440, level: 1.5,
+      ground: { seed: 15, stacks: 44, lights: 800, wide: 4400, keep: [[0, 0, 1350], [0, 1700, 400, 700]], beds: [[0, 0, 1500]] },
+      scene(g) { const M = new Gleaner(g, 0, -300, { tag: 'old', name: 'Old Thirsty', yaw: 2.6, s: 2.3, plates: 3, hp: 1, long: 15, v: 22, lance_: true, stamp: 11, path: [[500, 200], [200, -700], [-500, -500], [-400, 400]] }); g.oldGirl = M; new Bones(g, 1700, -700, 1.2, { seed: 9 }); },
+      open: [[J, 'It is a hill. Why is the hill moving?'], [PIM, 'Old Thirsty. The first one they ever built. She has emptied the beds of four worlds.'], [HM, 'She is a lady of a certain age. Please be gentle.'], [O, 'Plates hold her crown shut. Hook one by its ring, then fly away and pull.']],
+      stages: [
+        { goal: 'tear', of: 'old', text: 'Pull off the plates', pool: ['halo', 'thorn'], want: 2, gap: 11, lances: { every: 6.5, last: 1.4 }, storm: 0 },
+        { goal: 'cable', of: 'old', text: 'Break Old Thirsty', pool: ['thorn', 'halo', 'warden', 'halo'], want: 3, gap: 9, storm: 8, lances: { every: 7.5, last: 1.4 }, run(g) { for (let i = 0; i < 6; i++) { const t = i / 6 * 6.283 + .4; new Buoy(g, Math.cos(t) * 1250, Math.sin(t) * 1250); } g.oldGirl.down = (g) => g.onEvent('radio', [[HM, 'Oh, you brutes. She had a name.'], [J, 'We know! We were shouting it!']]); }, say: [[O, 'Her crown is loose. The buoys are drifting in from the west.'], [B, 'Same trick, bigger snail.']] },
+      ],
+      win: [[PIM, 'Hush a moment. Hear that?'], [J, 'I do not hear anything.'], [PIM, 'That is what I mean. Even the birds have gone. It is coming, love. RUN.']] },
+    { title: 'The sea comes back', loan: 'skimmer', solo: true, sky: 'ebb', land: 'shore', rocks: 0, crowd: 0, arena: 15000, roof: 120, start: [mid(12300), -30, 12300, 0, 0], time: 260, level: .9,
+      ground: { seed: 21, lights: 0 },
+      scene(g) { new Wave(g, 12730, -9200); const K = ['boat', 'pier', 'shell']; [10300, 9500, 8700, 7100, 6300, 5700, 4500, 3500, 3100, 1300, 700, -100, -1500, -2300, -2900, -4300, -5100, -5700].forEach((z, i) => new Flotsam(g, z, K[(i * 2 + (i >> 2)) % 3], { r: 30 })); },
+      open: [[O, 'Spark, the sea is right on top of you!'], [PIM, 'Do not climb it, you will never make it. Go in! Fly the pipe, all the way to the harbour!'], [R, 'INTO the wave?'], [PIM, 'It is how we all learn to drive.']],
+      stages: [
+        { goal: 'gates', text: 'Ride the wave', list: () => [wall(11500), wall(10800, .22, -.12), wall(10000, -.2, .1), wall(9200, .1, .24), wall(8300, -.24, -.14), wall(7500, .2, .1), wall(6700, 0, -.2)], tick(g, dt, G) { g.surge(dt, G); }, on_(g, i) { if (i === 2) g.onEvent('radio', [[J, 'There is a boat on the ceiling!'], [PIM, 'That is Tomas. He never ties his knots.']]); } },
+        { goal: 'gates', text: 'Ride the wave', list: () => [wall(5900, .24, .1), wall(5000, -.22, -.1), wall(4100, .1, -.24), wall(3300, -.1, .24), wall(2400, .24, 0), wall(1600, -.24, .1), wall(800, .16, -.2), wall(0)], tick(g, dt, G) { g.surge(dt, G); }, run(g) { chasers(g, 2); }, on_(g, i) { if (i === 4) chasers(g, 2); if (i === 5) g.onEvent('radio', [[HM, 'Pilots, a little faster, please. I believe there is some weather behind you.']]); }, say: [[HM, 'Do follow that boat. Carefully, please.'], [R, 'Two of theirs flew in after you. Brave or silly, I cannot tell.']] },
+        { goal: 'gates', text: 'Ride the wave', list: () => [wall(-900, -.2, .14), wall(-1800, .24, -.1), wall(-2700, -.1, -.24), wall(-3500, .2, .16), wall(-4400, -.24, 0), wall(-5300, .1, .2), wall(-6200, .2, -.1), wall(-7000, 0, .1, 84), [mid(-8000) + 90, SEA + 210, -8000, 100], [mid(-8000) + 260, SEA + 400, -8800, 120], [mid(-8000) + 420, SEA + 640, -9700, 130]], tick(g, dt, G) { if (g.ringI > 6) { g.roof = 900; if (g.land?.sea) g.land.sea.value = Math.min(1, g.land.sea.value + dt * .12); } g.surge(dt, G); }, on_(g, i) { if (i === 3) g.onEvent('radio', [[B, 'I can see the end of it! Nearly there!']]); if (i === 7) g.onEvent('radio', [[PIM, 'Now, love! Up over the top!']]); }, say: [[PIM, 'Halfway! You are doing lovely. Do not touch the sides.'], [J, 'She is so calm. Why is she so calm?']] },
+      ],
+      win: [[J, 'You drove through the SEA!'], [PIM, 'Not bad. My sister does it with her hat on.']] },
+    { title: 'High water', sky: 'flood', land: 'shore', rocks: 0, seed: 49, arena: 3300, roof: 1250, start: [-300, 220, 2300, -.12, 0], time: 600, level: .7,
+      ground: { seed: 27, sea: 1, stacks: 26, lights: 0, wide: 5200, keep: [[0, -700, 1100], [-300, 2300, 500]] },
+      scene(g, q) { for (const [x, z] of [[-1500, 200], [1400, -300], [300, 1200], [-600, -2300]].slice(0, q ? 4 : 2)) new Twister(g, x, z, { r: 42, h: 1150 }); new Village(g, 1250, 1500, .4, 6); },
+      open: [[O, 'Welcome back to your own ship, Spark. Same sky, a good deal more sea.'], [HM, 'I must insist on my lanterns. There are four drums of them on the Deep Basket, and she leaves at once.'], [PIM, 'Four drums! That is every light we have.'], [R, 'Waterspouts all over. Give them room.']],
+      stages: [
+        { goal: 'air', text: 'Clear the sky', foes: ['halo', 'thorn', 'manta', 'halo', 'thorn', 'warden'] },
+        { goal: 'ace', text: 'Beat the Harbourmaster', foes: ['harbour', 'thorn', 'halo'], must: ['harbour'], say: [[HM, 'One moment. I am putting on my gloves.'], [HM, 'There. Good evening. I am afraid I shall have to shoot you down myself.']] },
+        { goal: 'ship', ships: ['basket'], foes: DOM, mend: .5, dim: true, text: 'Destroy the Deep Basket', core: [[O, 'Reactor open, under the hull. Mind the waves.']], say: [[HM, 'Well flown. I am in a rather small boat now, but the Basket is still leaving.'], [O, 'The drums feed her shield. Break them, and let everybody out.']] },
+      ],
+      win: [[PIM, 'Look at that. Every light, back in the water.'], [PIM, 'Keep one, love. For the road.'], [HM, 'You will be hearing from me. By letter. Once it is dry.']] },
+  ],
+};
+
+export const GREAT = [SIEGE, MILL, TIDE];
 // One act as a mission the game can fly.
 export function act(id, i) { const G = GREAT.find((g) => g.id === id) || GREAT[0], A = G.acts[Math.min(i, G.acts.length - 1)]; return { place: G.place, seed: G.seed, keep: [], ...A, id: G.id, great: { id: G.id, act: i, of: G.acts.length, name: G.name, title: A.title } }; }
 export const greatBy = (id) => GREAT.find((g) => g.id === id);
