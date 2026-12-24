@@ -1,4 +1,5 @@
 // Sound effects are synthesised. The orchestra is a set of short Opus files made by tools/music.py.
+import { draw, voiceOf, foeVoice, SHIP_VOICES, FOE_VOICES } from './pew.js';
 let ac, master, sfx, mus, noise, twang, hall, eng = null, want = null; const bufs = new Map();
 export const prefs = { sound: true, music: true };
 export let track = null;
@@ -64,11 +65,7 @@ export function radio(foe, len) {
   nz(t + dur * .6, Math.min(1.6, .25 + len * .02), 'bandpass', r(1700, 2600), r(1500, 2400), .013, .8);                    // faint hiss under the line
 }
 const R = (a, b) => a + Math.random() * (b - a);
-// The sound everyone knows a laser by: a tone that falls very fast and rings like a struck wire.
-const pew = (t, f0, f1, d, v, type = 'sawtooth') => { const k = R(.94, 1.06); tone(t, d, type, f0 * k, f1 * k, .11 * v, twang); tone(t, d * .8, 'sine', f0 * 1.5 * k, f1 * 1.2 * k, .16 * v, twang); nz(t, .03, 'highpass', 5000, 2500, .14 * v); };
 const bank = {
-  laser_pulse: (t) => pew(t, 2300, 190, .15, .8), laser_ion: (t) => { pew(t, 1500, 420, .17, .6, 'square'); tone(t, .12, 'sine', 3400, 900, .08, twang); }, laser_plasma: (t) => { pew(t, 1150, 85, .26, 1.1); tone(t, .22, 'sine', 210, 44, .34); }, laser_scatter: (t) => { for (let i = 0; i < 3; i++) pew(t + i * .012, R(1700, 2700), 240, .1, .5); nz(t, .1, 'bandpass', 1600, 500, .22, .8); }, laser_needle: (t) => { pew(t, 5200, 300, .3, 1.1); tone(t, .4, 'sine', 900, 60, .26, hall); },
-  gun: (t, v) => pew(t, 1900, 260, .12, .6 * v), foegun: (t, v) => { pew(t, 1350, 130, .2, .95 * v); if (v > .4) pew(t + .11, 1300, 130, .2, .7 * v); }, heavy: (t, v) => { tone(t, .5, 'sawtooth', 700, 48, .16 * v, twang); tone(t, .7, 'sine', 170, 30, .6 * v, hall); nz(t, .4, 'lowpass', 1300, 120, .4 * v); },
   zip: (t, v) => { tone(t, .13, 'sawtooth', R(1500, 2300), 340, .07 * v, twang); nz(t, .1, 'bandpass', 3200, 900, .16 * v, 2); }, howl: (t, v) => { const k = R(.85, 1.2); for (const [f, x] of [[430, .15], [437, .13], [655, .08]]) { const o = ac.createOscillator(), g = ac.createGain(), b = ac.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * k * 1.18, t); o.frequency.exponentialRampToValueAtTime(f * k * .62, t + 1.1); b.type = 'bandpass'; b.Q.value = 2.4; b.frequency.setValueAtTime(1500, t); b.frequency.exponentialRampToValueAtTime(500, t + 1.1); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(x * v * 1.6, t + .28); g.gain.exponentialRampToValueAtTime(.0008, t + 1.15); o.connect(b).connect(g).connect(sfx); o.start(t); o.stop(t + 1.2); } nz(t, .9, 'bandpass', 1500, 400, .2 * v, 1.4); },
   hit: (t) => { tone(t, .05, 'triangle', 1500, 900, .15); nz(t, .05, 'bandpass', 3200, 1200, .14, 1.5); }, shield2: (t, v) => { tone(t, .16, 'sine', 620, 1240, .12 * v); tone(t, .2, 'triangle', 1870, 900, .05 * v, twang); },
   shield: (t) => { tone(t, .3, 'sine', 300, 760, .2); tone(t, .24, 'sawtooth', 1400, 500, .045, twang); nz(t, .2, 'bandpass', 2400, 700, .14, 2); }, break: (t) => { tone(t, .55, 'sawtooth', 980, 70, .14, twang); nz(t, .5, 'highpass', 5200, 1500, .22); tone(t, .5, 'sine', 210, 50, .4); }, charged: (t) => { tone(t, .3, 'sine', 420, 1260, .12); tone(t + .1, .3, 'triangle', 840, 1680, .07); },
@@ -87,4 +84,26 @@ const bank = {
   star: (t) => [784, 988, 1175].forEach((f, i) => tone(t + i * .07, .22, 'triangle', f, f, .16)), buy: (t) => [523, 784, 1047].forEach((f, i) => tone(t + i * .06, .25, 'triangle', f, f, .18)), no: (t) => tone(t, .15, 'triangle', 220, 160, .2), spray: (t) => { nz(t, .55, 'highpass', 5200, 2600, .16, .7); nz(t + .02, .12, 'bandpass', 2600, 4200, .12, 2); }, tap: (t) => { tone(t, .05, 'triangle', 760, 520, .13); tone(t + .02, .05, 'sine', 1500, 1300, .04); },
 };
 export function play(name, vol = 1) { if (ac && ac.state === 'running' && prefs.sound) bank[name]?.(now(), vol); }
+// ---- lasers. Each voice is drawn once (see pew.js), a few takes of it, and then only played back.
+const shots = new Map(), queue = []; let busy = 0, mine = null, live = 0, barrel = 0;
+const takes = (key, V, steps) => { let S = shots.get(key); if (!S) shots.set(key, S = { V, steps, b: [], last: -1 }); return S; };
+const ours = (ship, laser) => takes(`${ship}/${laser}`, voiceOf(ship, laser), SHIP_VOICES[ship]?.step || [1]), theirs = (type) => takes(type, foeVoice(type), [1, .95, 1.045]);
+function take(S, i) { if (!S.b[i]) { const x = draw(S.V, ac.sampleRate, S.steps[i]), b = ac.createBuffer(1, x.length, ac.sampleRate); b.copyToChannel(x, 0); S.b[i] = b; } return S.b[i]; }
+const work = () => { const j = queue.shift(); if (!j) { busy = 0; return; } take(...j); busy = setTimeout(work, 12); };
+// Draws the voices a flight will need a little at a time, so the first shot never makes the picture stumble.
+export function arm(ship, laser) { if (!ac) return; for (const S of [ours(ship, laser), ...Object.keys(FOE_VOICES).map(theirs)]) S.steps.forEach((_, i) => { if (!S.b[i]) queue.push([S, i]); }); if (!busy) busy = setTimeout(work, 60); }
+function fire(b, t, vol, pan, rate, dull, out = sfx) {
+  const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : null; s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; let e = s; if (dull) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = .4; f.frequency.value = dull; e = s.connect(f); } e.connect(g); if (p) { p.pan.value = pan; g.connect(p).connect(out); } else g.connect(out); s.start(t); return { s, g };
+}
+const ready = () => ac && ac.state === 'running' && prefs.sound;
+// Your own guns: the barrels take turns, left and right, and each shot cuts the last one short, so it stays "pew, pew" and never becomes a buzz.
+export function shoot(ship, laser, side = 0, vol = 1, t = 0) {
+  if (!ready()) return; t ||= now(); const S = ours(ship, laser), i = barrel++ % S.steps.length; if (mine) mine.g.gain.setTargetAtTime(0, t, .028); mine = fire(take(S, i), t, .58 * vol, side * .28, R(.985, 1.015));
+}
+// Someone else's guns: from the side they are on, duller and softer the further away.
+export function shot(type, vol, pan = 0, far = 0, rate = 1) {
+  if (!ready() || vol < .03 || live > 11) return; const S = theirs(type), t = now(); if (t - S.last < .04) return; S.last = t; const { s } = fire(take(S, (Math.random() * S.steps.length) | 0), t, .62 * vol, Math.max(-.85, Math.min(.85, pan)), rate * R(.97, 1.03), far > 60 ? 900 + 15000 * Math.exp(-far / (type === 'heavy' ? 900 : 330)) : 0, type === 'heavy' ? hall : sfx); live++; s.onended = () => live--;
+}
+// Three shots for the hangar, so you hear what you are looking at.
+export function sample(ship, laser, gap) { if (!ready()) return; const n = gap > .3 ? 2 : 4, t = now() + .09; barrel = 0; for (let i = 0; i < n; i++) shoot(ship, laser, i % 2 ? 1 : -1, .85, t + i * Math.max(.13, gap)); }
 export const nowPlaying = () => ({ name: track?.name, long: !!track?.el, at: track?.el?.currentTime, secs: track?.el?.duration, playing: track?.el ? !track.el.paused : !!track?.s });
