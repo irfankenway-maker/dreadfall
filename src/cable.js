@@ -22,8 +22,9 @@ export const TIDE = {
   float() { const p = this.p; if (p.pos.y < SEA + 6.5) { p.pos.y = SEA + 6.5; if (p.vel.y < -30 && this.t > (this.dipT || 0)) { this.dipT = this.t + .4; play('scrape', .3); for (let i = 0; i < 8; i++) this.fx.p(p.pos.x + sym(6), SEA + 2, p.pos.z + sym(6), p.vel.x * .3 + sym(40), rnd(30, 80), p.vel.z * .3 + sym(40), rnd(.4, .9), 4, 20, .86, .9, .98, .4, 0); } p.vel.y = Math.max(0, p.vel.y); } },
 
   // ---------------------------------------------------------------- the cable
+  // Only for the skimmer: a wheel's pin uses the same names, and must be left alone.
   stepCable(dt) {
-    const G = this.G; if (G) { G.pin = null; G.go = G.ready = false; } if (!this.skims) return; if (this.dead || this.result) { this.tow?.lose(this); this.tug = null; return; } const p = this.p;
+    const G = this.G; if (!this.skims) return; if (G) { G.pin = null; G.go = G.ready = false; } if (this.dead || this.result) { this.tow?.lose(this); this.tug = null; return; } const p = this.p;
     if (!this.tow && !this.tug && (G?.goal === 'cable' || G?.goal === 'tear')) {
       for (const B of this.buoys) if (B.state === 'float' && B.pos.distanceTo(p.pos) < 125) { this.tow = B; B.state = 'tow'; B.v.copy(p.vel).multiplyScalar(.5); play('part'); buzz(40); this.fx.spark(B.pos, 14, VOLT, 90, .5); this.onEvent('note', 'Buoy hooked'); this.call('hooked'); break; }
       if (!this.tow && this.t > (this.tugT || 0)) for (const M of this.herd) for (const P of M.state === 'shut' ? M.plates : []) if (P.on && !this.tug && P.pos.distanceTo(p.pos) < 150) { this.tug = { P, k: 0, t: 0 }; play('lock'); buzz(50); this.fx.spark(P.pos, 16, AMBER, 90, .5); this.onEvent('note', 'Hooked. Fly away and pull'); }
