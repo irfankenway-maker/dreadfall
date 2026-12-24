@@ -24,16 +24,17 @@ Choose **Free Play** on the main menu for relaxed flying: every ship, weapon, pa
 | Button | In flight |
 |---|---|
 | Left stick | Turn, climb and dive |
-| Right stick | Look around |
-| R2, L2 | Speed up, slow down. Half a trigger is half the power. Brake all the way in a turn to drift |
-| B or R1 | Seeker, when the yellow brackets turn red |
+| Right stick | Throttle: push up for speed, pull down to slow |
+| R2 | Lasers |
+| L2 | Hold to aim closer, with calmer steering |
+| A | Boost |
+| B or R1 | Missile, when the brackets turn red |
 | X | Special weapon |
 | L1 | Decoys |
 | L3 or View | Your ship's own trick |
 | Y | Next target. Hold it to look at your target |
-| A | Lasers (they also fire by themselves) |
 | R3 | Cockpit view |
 | D-pad | Squadron: up attack my target, left free fire, right cover me, down form up |
 | Menu | Pause |
 
-To change any of this, open **Settings** or the pause menu and choose **Change controls**. Every action can have two buttons, the sticks can be swapped, and **Reset to default** puts everything back. The back buttons (L4, L5, R4, R5) are set in Steam: open the game's controller settings there and let them copy any button.
+To change any of this, open **Settings** or the pause menu and choose **Change controls**. Every action can have two buttons, the sticks can be swapped, the right stick can look around instead, and **Reset to default** puts everything back. The back buttons (L4, L5, R4, R5) are set in Steam: open the game's controller settings there and let them copy any button.

@@ -29,7 +29,7 @@ export const TYPES = {
   overseer: { name: 'The Overseer', look: 'warden', of: 'dom', hp: 900, sh: 420, r: 15, v: 178, turn: 1.32, score: 3800, gun: [680, 6, 6], guns: 800, msl: 6, at: [260, 1700], ace: true, from: 1500, roam: 700, mass: 2, paint: ['#6a3f1c', '#f0c060', '#ff7a2a', 'Splinter', 'gloss'] },
   harbour: { name: 'The Harbourmaster', look: 'thorn', of: 'dom', hp: 900, sh: 420, r: 15, v: 184, turn: 1.4, score: 3800, gun: [700, 6, 5], guns: 800, msl: 6, at: [260, 1700], ace: true, from: 1500, roam: 700, mass: 2, paint: ['#e8ecf2', '#1f3a5c', '#e0b040', 'Half and half', 'gloss'] },
   shuttle: { name: 'Shuttle', look: 'shuttle', of: 'dom', hp: 230, r: 22, v: 158, score: 600, rail: true, big: true, gun: [540, 3, 4], guns: 760, mass: 2.6 },
-  thrum: { name: 'Thrum', look: 'bodkin', of: 'dom', hp: 960, sh: 440, r: 15, v: 186, turn: 1.42, score: 4000, gun: [720, 7, 5], guns: 800, msl: 6, at: [260, 1700], ace: true, from: 700, roam: 460, mass: 2, paint: ['#e6e8f2', '#27325c', '#e8607c', 'Half and half', 'gloss'] },
+  thrum: { name: 'Thrum', look: 'bodkin', of: 'dom', hp: 960, sh: 440, r: 15, v: 186, turn: 1.42, score: 4000, gun: [720, 7, 5], guns: 800, msl: 6, at: [260, 1700], ace: true, from: 700, roam: 460, mass: 2, paint: ['#c4bfe4', '#27325c', '#f0a85a', 'Half and half', 'gloss'] },
   gleaneye: { name: 'Eye lamp', look: 'gleaneye', of: 'dom', hp: 110, r: 17, score: 260, site: true, still: true, gun: [530, 3, 5], guns: 950, mass: 1.1 },
   gleanheart: { name: 'Heart', look: 'gleanheart', of: 'dom', hp: 620, r: 32, score: 1500, site: true, still: true, mass: 4 },
   cage: { name: 'Lantern cage', look: 'cage', of: 'dom', hp: 120, r: 24, score: 350, site: true, still: true, mass: 1.6 },
