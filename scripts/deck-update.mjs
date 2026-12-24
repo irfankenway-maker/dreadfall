@@ -15,17 +15,17 @@ if (on('good')) {
 n = await run('good', 20000); ok('updates itself under the same name', now() === sha(next) && !left().length); ok('can still be started', (fs.statSync(file).mode & 0o111) === 0o111); ok('says so in the menu', n.includes('99.0.0'), n);
 n = await run('none', 5500); ok('the new file starts', true);
 }
-// "Update by itself" switched off: it says what is out, leaves the file alone, and downloads only when asked
-if (on('held')) {
-fs.rmSync(file, { force: true }); fs.copyFileSync(src, file); fs.mkdirSync(dir + '/.config/Red Nova', { recursive: true }); fs.writeFileSync(dir + '/.config/Red Nova/updates.json', '{"auto":false}');
-await run('none', 5500, undefined, (p) => p.evaluate(() => { const e = document.getElementById('sAuto'); if (e.checked) e.click(); }));
-n = await run('good', 14000); ok('switched off: the file stays the same', now() === sha(old) && !left().length && asked.length && asked.every((u) => u.endsWith('.json')), asked.join()); ok('switched off: the menu still says what is out', n.includes('99.0.0 is out, Download it'), n);
-n = await run('good', 14000, undefined, async (p) => { await p.evaluate(() => document.getElementById('freshB').click()); await p.waitForFunction(() => /is ready/.test(document.getElementById('freshT').textContent), null, { timeout: 30000 }).catch(() => {}); }); ok('and downloads it when asked', now() === sha(next) && !left().length && n.includes('is ready'), n); fs.rmSync(dir + '/.config/Red Nova/updates.json', { force: true });
-}
 // the button on the main menu: closes this one, then the new file opens by itself
 if (on('button')) {
 fs.rmSync(file, { force: true }); fs.copyFileSync(src, file); mode = 'good'; { const cfg = dir + '/.config', port = () => { for (const d of fs.readdirSync(cfg)) { const f = `${cfg}/${d}/DevToolsActivePort`; if (fs.existsSync(f)) return fs.readFileSync(f, 'utf8').split('\n')[0]; } throw new Error('not yet'); }, sleep = (t) => new Promise((r) => setTimeout(r, t)), join = async (tries) => { for (let i = 0; i < tries; i++) { try { const b = await pw.chromium.connectOverCDP(`http://127.0.0.1:${port()}`), p = b.contexts()[0].pages().find((x) => x.url().startsWith('app://')); if (p) return [b, p]; await b.close(); } catch {} await sleep(250); } return []; };
   const c = spawn(file, ['--remote-debugging-port=0', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--windowed'], { env: { ...process.env, HOME: dir, XDG_CONFIG_HOME: dir + '/.config', REDNOVA_UPDATES: `http://127.0.0.1:${PORT}/latest.json` }, stdio: 'ignore' }), left2 = new Promise((r) => c.once('exit', r)); let [b, p] = await join(100);
   await p.waitForSelector('#freshB', { state: 'visible', timeout: 90000 }); await p.waitForFunction(() => document.getElementById('boot').className === 'off', null, { timeout: 90000 }); await p.evaluate(() => localStorage.setItem('kept', '1')); mode = 'none'; await p.click('#freshB'); await left2; for (const d of fs.readdirSync(cfg)) fs.rmSync(`${cfg}/${d}/DevToolsActivePort`, { force: true }); await b.close().catch(() => {}); ok('the button closes the old one', true);
   [b, p] = await join(100); ok('and the new one opens by itself', !!p && now() === sha(next)); if (p) { await p.waitForFunction(() => document.getElementById('boot')?.className === 'off', null, { timeout: 90000 }); ok('with the same save', await p.evaluate(() => localStorage.getItem('kept') === '1')); await p.evaluate(() => document.getElementById('quitGame').click()).catch(() => {}); await sleep(1500); } } }
+// Last, because the switch is remembered. "Update by itself" switched off: it says what is out, leaves the file alone, and downloads only when asked
+if (on('held')) {
+fs.rmSync(file, { force: true }); fs.copyFileSync(src, file); fs.mkdirSync(dir + '/.config/Red Nova', { recursive: true }); fs.writeFileSync(dir + '/.config/Red Nova/updates.json', '{"auto":false}');
+await run('none', 5500, undefined, (p) => p.evaluate(() => { const e = document.getElementById('sAuto'); if (e.checked) e.click(); }));
+n = await run('good', 14000); ok('switched off: the file stays the same', now() === sha(old) && !left().length && asked.length && asked.every((u) => u.endsWith('.json')), asked.join()); ok('switched off: the menu still says what is out', n.includes('99.0.0 is out, Download it'), n);
+n = await run('good', 14000, undefined, async (p) => { await p.evaluate(() => document.getElementById('freshB').click()); await p.waitForFunction(() => /is ready/.test(document.getElementById('freshT').textContent), null, { timeout: 30000 }).catch(() => {}); }); ok('and downloads it when asked', now() === sha(next) && !left().length && n.includes('is ready'), n); fs.rmSync(dir + '/.config/Red Nova/updates.json', { force: true });
+}
  srv.close(); fs.rmSync(dir, { recursive: true, force: true }); process.exit();

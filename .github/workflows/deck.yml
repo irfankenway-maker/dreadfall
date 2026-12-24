@@ -26,6 +26,7 @@ jobs:
           npm install --no-save playwright-core
           xvfb-run -a -s "-screen 0 1280x800x24" sh -c "openbox & sleep 1; node scripts/deck-start.mjs deck/out/RedNova-SteamDeck.AppImage"
       - name: Let it update itself
+        timeout-minutes: 14
         run: xvfb-run -a -s "-screen 0 1280x800x24" node scripts/deck-update.mjs deck/out/RedNova-SteamDeck.AppImage
       - name: Publish a new version
         env: { GH_TOKEN: '${{ github.token }}' }
