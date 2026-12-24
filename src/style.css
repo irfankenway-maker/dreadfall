@@ -199,3 +199,21 @@ h2{font-weight:600;font-size:clamp(56px,18vh,96px);line-height:.78;letter-spacin
 @media (orientation:portrait) and (pointer:coarse){#rotate{display:grid}}
 .desk canvas{right:auto;bottom:auto;width:calc(100% + 1px);height:calc(100% + 1px)}.desk :is(.dim,.dim2,#boot){right:-1px;bottom:-1px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#banner.on{opacity:1}}
+
+/* ---- Great Battles: the fronts along the top, the chosen one told on the left */
+#great .card{position:absolute;left:0;top:0;bottom:0;width:min(52%,500px);padding:calc(var(--st) + 6px) 30px calc(var(--sb) + 4px) calc(var(--sl) + 14px);display:flex;flex-direction:column;gap:7px;isolation:isolate}
+#great .card::before{content:"";position:absolute;inset:0 -110px 0 0;z-index:-1;background:linear-gradient(90deg,#04111af0,#0a2230dc 48%,#0a223080 76%,#0a223000 98%);animation:arrive .4s ease-out}
+#great.hard .card::before{background:linear-gradient(90deg,#1a0a0af0,#30140edc 48%,#30140e80 76%,#30140e00 98%)}
+#gW{font-size:19px;color:var(--lamp)}#gP{font-size:20px;line-height:1.14}#gG{display:grid;gap:2px;font-size:18px;color:var(--lamp)}#gG:empty{display:none}#gL{margin-top:auto;font-size:18px;opacity:.85}#gL.good{color:var(--good)}#gL.low{color:var(--hot);opacity:1}
+#gActs{counter-reset:act;display:grid;gap:3px;margin:3px 0}#gActs li{counter-increment:act;position:relative;padding-left:30px;font-size:19px;line-height:1.16;color:#a9cbd8}#gActs li::before{content:"";position:absolute;left:5px;top:4px;width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 2px #7fdcff80;background:#04111a}
+#gActs li+li::after{content:"";position:absolute;left:10px;bottom:calc(100% - 3px);width:1.5px;height:9px;background:#7fdcff55}#gActs .done{color:var(--light)}#gActs .done::before{background:var(--lamp);box-shadow:0 0 8px var(--lamp)}#gActs .now{color:var(--light);font-weight:700}#gActs .now::before{background:var(--blue);box-shadow:0 0 10px var(--blue)}
+#fronts{position:absolute;right:calc(var(--sr) + 14px);top:calc(var(--st) + 8px);width:min(38%,340px);display:grid;gap:9px;z-index:1}#fronts li{animation:holo .5s ease-out calc(var(--n)*70ms) backwards}
+#fronts button{position:relative;width:100%;display:grid;gap:1px;text-align:left;padding:9px 14px 8px 56px;border-radius:26px 8px 8px 26px;background:linear-gradient(90deg,#0a2230d8,#0a223090);box-shadow:inset 0 0 0 1.5px #7fdcff55;overflow:hidden}
+#fronts button::before{content:"";position:absolute;left:9px;top:50%;width:37px;height:37px;margin-top:-18.5px;border-radius:50%;background:radial-gradient(circle at 30% 28%,var(--c2),var(--c1) 46%,#05070f 82%);box-shadow:0 0 16px color-mix(in srgb,var(--c1) 60%,transparent),0 0 0 2px color-mix(in srgb,var(--c3) 60%,transparent)}
+#fronts b{font:400 23px/1 Head;color:var(--light)}#fronts small{font-size:17px;color:#a9cbd8}#fronts .sel{box-shadow:inset 0 0 0 2px var(--lamp),0 0 20px #ffb75733}#fronts .sel b{color:var(--lamp)}
+#great .acts{position:absolute;right:calc(var(--sr) + 14px);bottom:calc(var(--sb) + 6px)}
+#gT,#gW,#gP,#gL,#gG{animation:inL .45s var(--e) backwards}#gP{animation-delay:.07s}#gG{animation-delay:.12s}#gL{animation-delay:.16s}.pad #fronts button:focus{outline:0;box-shadow:inset 0 0 0 4px var(--light)}
+#great h2{font-size:clamp(36px,10.6vh,62px);line-height:1}
+@media (max-height:499px){#gActs{display:flex;align-items:center;gap:0;margin:2px 0}#gActs li{font-size:0;width:22px;height:20px;padding:0}#gActs li::before{top:5px;left:0}#gActs li+li::after{left:-10px;top:10px;bottom:auto;width:9px;height:1.5px}#gActs .now{font-size:19px;width:auto;padding:0 12px 0 18px;line-height:21px}}
+@media (min-height:600px){#gP{font-size:25px}#gActs li{font-size:23px;padding-left:34px}#gW,#gG,#gL{font-size:22px}#fronts b{font-size:29px}#fronts small{font-size:21px}#great .card{gap:12px}}
+@media (max-height:370px){#gP{font-size:18px}#gActs li{font-size:17px}#gG{font-size:16px}#gLv p{display:none}}

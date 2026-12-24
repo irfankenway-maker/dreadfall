@@ -9,6 +9,9 @@ export const TYPES = {
   talon: { name: 'Talon', of: 'dom', hp: 84, r: 13, v: 182, turn: 1.25, score: 250, gun: [620, 5, 4], guns: 700, from: 1300, roam: 620 },
   mauler: { name: 'Mauler', of: 'dom', hp: 190, r: 17, v: 118, turn: .62, score: 400, gun: [480, 3, 5], guns: 600, msl: 12, at: [300, 1400], from: 1500, roam: 800, mass: 1.5 },
   warden: { name: 'Warden', of: 'dom', hp: 130, sh: 110, r: 15, v: 172, turn: 1.18, score: 500, gun: [620, 5, 5], guns: 720, msl: 11, at: [280, 1500], from: 1500, roam: 700, mass: 1.3 },
+  halo: { name: 'Halo', of: 'dom', hp: 62, r: 13, v: 152, turn: 1, score: 120, gun: [570, 4, 4], guns: 650, from: 1000, roam: 480 },
+  thorn: { name: 'Thorn', of: 'dom', hp: 78, r: 13, v: 188, turn: 1.3, score: 260, gun: [640, 6, 3.4], guns: 700, from: 1300, roam: 620 },
+  manta: { name: 'Manta', of: 'dom', hp: 210, r: 18, v: 122, turn: .64, score: 420, gun: [480, 3, 5], guns: 600, msl: 11, at: [300, 1400], from: 1500, roam: 800, mass: 1.6 },
   brute: { name: 'Raider', of: 'clan', hp: 120, r: 15, v: 142, turn: 1, score: 220, gun: [520, 5, 5], guns: 600, from: 1100, roam: 520, mass: 1.2 },
   locust: { name: 'Locust', of: 'clan', hp: 34, r: 11, v: 168, turn: 1.45, score: 80, gun: [480, 3, 3], guns: 480, from: 1000, roam: 420, mass: .8 },
   courier: { name: 'Courier', of: 'dom', hp: 620, sh: 260, r: 26, v: 142, turn: .45, score: 2500, big: true, flee: true, mass: 2.4 },
@@ -21,17 +24,19 @@ export const TYPES = {
   pod: { name: 'Fuel depot', look: 'pod', of: 'dom', hp: 170, r: 24, score: 350, site: true, still: true, mass: 3 },
   ourA: { name: 'Lodestar', look: 'lodestar', of: 'ours', hp: 80, r: 14, v: 162, turn: 1.1, score: 0, gun: [620, 4, 3], guns: 650, from: 1200, roam: 500 },
   ourB: { name: 'Quill', look: 'quill', of: 'ours', hp: 70, r: 12, v: 184, turn: 1.3, score: 0, gun: [620, 4, 3], guns: 650, from: 1200, roam: 500 },
+  grapnel: { name: 'Grapnel tug', look: 'grapnel', of: 'dom', hp: 300, r: 24, score: 450, site: true, still: true, mass: 2 },
+  nightjar: { name: 'Nightjar', look: 'thorn', of: 'dom', hp: 820, sh: 340, r: 15, v: 188, turn: 1.45, score: 3500, gun: [720, 7, 5], guns: 800, msl: 6.5, at: [260, 1700], ace: true, from: 1500, roam: 700, mass: 2, paint: ['#1c2418', '#c8d8b0', '#9aff5a', 'Tiger', 'gloss'] },
   relay: { name: 'Relay', look: 'relay', of: 'dom', hp: 260, r: 26, score: 500, site: true, still: true, mass: 2 },
 };
 export const SIDE = { dom: { col: [.25, 3, .32], trail: '#6aff7a' }, clan: { col: [.3, .9, 3.3], trail: '#7ac0ff' }, ours: { col: [3, .3, .14], trail: '#ffb070' } };
 // The systems that have to go before the reactor opens: [part, how many]. A ship with a shield loses its domes first.
-export const PLAN = { dreadnought: ['engine|bridge|hangar', 3], frigate: ['engine', 2], corvette: ['engine|bridge', 2], carrier: ['hangar', 2], titan: ['engine|bridge|hangar', 3], station: ['', 0], hulk: ['engine', 2] };
+export const PLAN = { dreadnought: ['engine|bridge|hangar', 3], frigate: ['engine', 2], corvette: ['engine|bridge', 2], carrier: ['hangar', 2], bastion: ['engine|bridge', 2], crown: ['engine|bridge|hangar', 4], titan: ['engine|bridge|hangar', 3], station: ['', 0], hulk: ['engine', 2] };
 export const SHIPNAME = { dreadnought: 'Dreadnought', frigate: 'Frigate', corvette: 'Corvette', carrier: 'Carrier', titan: 'Flagship', station: 'Station', hulk: 'Raider hulk', hearth: 'Hearth', beacon: 'Beacon', runner: 'Runner' };
 
 // ---------------------------------------------------------------- the story
 // O Captain Sorrel on the cruiser Hearth, the wingmen Moth, Kettle and Vane, and across from them the Dominion, its ace Vesper, and Jessamy Rake of the clans.
 const O = 'Sorrel', J = 'Moth', B = 'Kettle', R = 'Vane', C = 'Dominion Control', A = 'Admiral Crane', M = 'Vesper', Q = 'Jessamy Rake', T = 'Marigold', S = 'Dominion bridge', N = 'Nightfall';
-export const ENEMY = new Set([C, A, M, Q, S, N, 'The Needle', 'Raider hulk']), FRIENDS = new Set();
+export const ENEMY = new Set([C, A, M, Q, S, N, 'The Needle', 'Raider hulk', 'Nightjar']), FRIENDS = new Set();
 // goal: air (shoot them all down), ship (take a big ship apart), escort, defend, hold, chase, raid, ace. Fighters named in `foes` have to go unless the stage has another goal.
 export const MISSIONS = [
   {

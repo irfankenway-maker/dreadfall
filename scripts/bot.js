@@ -12,6 +12,7 @@ window.bot = (skill = 1) => {
     if (!inside && t.dist < near && !(bot.away > 0)) { bot.away = big ? 150 : 90; if (t.part) t.out(v); else v.set(Math.random() - .5, .4, Math.random() - .5); bot.to = p.fwd.clone().addScaledVector(v, 1.1).normalize(); } if (!inside && (bot.away = (bot.away || 0) - 1) > 0) { aim.copy(p.pos).addScaledVector(bot.to, 400); boost = true; }
     if (!inside) boost = boost || t.dist > 800 && t.ang < .7; if (!inside) brake = t.ang > 1 && t.dist < 600 && skill > .5;
   } else aim.set(0, 60, -300);
+  if (g.way) { aim.copy(g.way); const G = g.rings[g.ringI], D = p.pos.distanceTo(g.way); if (G && D > 60) aim.addScaledVector(G.dir, -Math.min(500, D * .5)); if (D < 120 && G) aim.copy(g.way).addScaledVector(G.dir, 160); boost = g.G.time > 0; brake = false; }
   if (g.inc && skill > .25 && g.near < 700) { aim.copy(p.pos).addScaledVector(p.rt, 400).addScaledVector(p.up, 80); brake = false; }
   if (g.fall && !g.result || g.caps.some((s) => s.dying && !s.dead && s.pos.distanceTo(p.pos) < s.r)) { aim.copy(p.pos).addScaledVector(p.fwd, 400); boost = true; }
   v.copy(aim).sub(p.pos).normalize().applyQuaternion(p.q.clone().invert()); const yaw = Math.atan2(v.x, -v.z), pit = Math.atan2(v.y, Math.hypot(v.x, v.z)), c = (x) => Math.max(-1, Math.min(1, x));

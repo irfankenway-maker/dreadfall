@@ -94,6 +94,18 @@ const D = {
     b.push(...both(panel([[1.2, 0, -1], [11.2, .2, 1.2], [11.2, .2, 3.8], [1.2, 0, 4.4]], .2, 'main')), ...both(panel([[7.2, .1, .42], [8.8, .14, .78], [8.8, .14, 4.0], [7.2, .1, 4.1]], .24, 'accent')), ...both(tube(11.4, .2, -.6, 4.4, .36, .36, 'second', 8)), ...both(tube(11.4, .2, -5.6, -.6, .12, .16, 'metal', 6)), ...both(blade([.6, .6, 7], [.6, .6, 9.6], [2.6, 2.4, 9], [2.6, 2.4, 10.4], .1, 'main', [.6, -.7, 0], .6)));
     return { body: b, eng: [[2.7, -.1, 4.7, 1.0], [-2.7, -.1, 4.7, 1.0]], guns: [[11.4, .2, -5.8], [-11.4, .2, -5.8]], turret: [0, .8, 11], tips: [[11.4, .2, 4.4], [-11.4, .2, 4.4]], fire: '#ff6a5a', eye: [0, 1.3, -3.4] };
   },
+  // Storm crow: a long-range fighter for three, with a drooping beak, two tail booms, wings that spread like feathers and a glass ball at the back for the gunner.
+  stormcrow() {
+    const b = [loft([{ z: -11.6, y: -1.25, w: .16, h: .14 }, { z: -10.2, y: -.95, w: .6, h: .5 }, { z: -7.6, y: -.35, w: 1.25, h: 1.05 }, { z: -3.4, y: .1, w: 1.7, h: 1.5 }, { z: 2.4, y: .2, w: 1.6, h: 1.55 }, { z: 6.2, y: .1, w: 1.05, h: 1.0 }], 'main', 10), loft([{ z: -11.8, y: -1.3, w: .17, h: .13 }, { z: -10.4, y: -1.0, w: .6, h: .46 }, { z: -9.2, y: -.72, w: .88, h: .74 }], 'accent', 10),
+      bubble(-7.6, -3.6, .92, .8, .78), bubble(-2.6, .8, .86, .74, 1.35), box(0, 1.55, 2.6, .9, .6, 3.4, 'second'), ball(0, -.1, 6.9, 1.12, 'glass', 2), ringOf(1.12, .13, 6.55, 'second', 14).translate(0, -.1, 0), tube(-.3, -.1, 7.6, 10.4, .13, .1, 'metal', 6), tube(.3, -.1, 7.6, 10.4, .13, .1, 'metal', 6)];
+    b.push(...both(tube(.85, -1.35, -9.6, -3.2, .13, .2, 'metal', 7)), ...both(box(.85, -1.3, -4.4, .55, .6, 3.6, 'second')));
+    const e = []; engineAt(e, 4.3, .55, 6.4, .98, 6.4, 'second'); e.push(loft([{ z: -5.2, y: .5, w: .5, h: .42 }, { z: -3.6, y: .55, w: .95, h: .85 }, { z: 6.6, y: .55, w: .9, h: .9 }], 'main', 9, 4.3), loft([{ z: -5.5, y: .5, w: .4, h: .3 }, { z: -4.9, y: .5, w: .6, h: .5 }], '#17181d', 9, 4.3), box(4.3, 1.5, .8, .5, .36, 5.6, 'accent'));
+    e.push(panel([[1.3, .4, -3.2], [4.4, .6, -2.6], [4.4, .6, 3.4], [1.3, .4, 4.2]], .5, 'main'), blade([4.3, 1.2, 7.4], [4.3, 1.2, 11], [6.0, 4.4, 10.4], [6.0, 4.4, 12.8], .16, 'main', [.88, -.46, 0], .5), blade([4.3, 3.0, 9.4], [4.3, 3.0, 11.2], [.1, 2.4, 10.6], [.1, 2.4, 12], .12, 'second', [0, 1, 0], .8)); b.push(...e.flatMap(both));
+    // the moving part: a gull wing that ends in four feathers
+    const w = [panel([[4.6, .55, -2.2], [8.6, 2.0, -.6], [8.6, 2.0, 4.4], [4.6, .55, 3.6]], .38, 'main'), panel([[8.5, 2.0, -.6], [12.2, 1.0, 1.4], [12.2, 1.0, 5.0], [8.5, 2.0, 4.4]], .28, 'main'), panel([[8.7, 2.06, -.4], [9.8, 1.78, .16], [9.8, 1.78, 4.4], [8.7, 2.06, 4.2]], .34, 'accent'), tube(8.6, 2.0, -4.6, .4, .1, .16, 'metal', 6), box(8.6, 1.96, .6, .62, .62, 3.2, 'second')];
+    for (let i = 0; i < 4; i++) { const z = 1.2 + i * 1.08; w.push(panel([[12.0, 1.04, z], [15.6 - i * .75, -.5 + i * .16, z + .9 + i * .95], [15.4 - i * .75, -.44 + i * .16, z + 1.7 + i * .95], [12.0, 1.04, z + .86]], .16, i % 2 ? 'second' : 'main')); }
+    const L = w.map((g) => mirror(g)); return { body: b, wings: [{ g: w, open: .13, shut: -.16 }, { g: L, open: -.13, shut: .16 }], eng: [[4.3, .55, 9.9, .82], [-4.3, .55, 9.9, .82]], guns: [[.85, -1.35, -9.8], [-.85, -1.35, -9.8], [8.6, 3.0, -4.8], [-8.6, 3.0, -4.8]], turret: [0, -.1, 10.6], tips: [[15.2, 1.6, 3], [-15.2, 1.6, 3]], fire: '#ff9a4a', eye: [0, 1.35, -5.6], lift: .6 };
+  },
   // A chrome needle built for racing, carried off to war.
   mirador() {
     const b = [loft([{ z: -9.4, y: 0, w: .12, h: .1 }, { z: -7.4, y: 0, w: .55, h: .32 }, { z: -3, y: .05, w: 1.15, h: .7 }, { z: 1, y: .1, w: 1.5, h: .9 }, { z: 5, y: .1, w: .75, h: .55 }, { z: 12.4, y: .1, w: .08, h: .08 }], 'main', 10), bubble(-2.6, 1.4, .72, .68, .72), ball(0, 1.02, 2.1, .44, 'accent', 1), loft([{ z: -9.5, y: 0, w: .13, h: .11 }, { z: -7.4, y: 0, w: .57, h: .34 }, { z: -4.8, y: .03, w: .92, h: .56 }], 'metal', 10)];
@@ -162,6 +174,30 @@ Object.assign(D, {
     for (let i = 0; i < 9; i++) for (const s of [1, -1]) b.push(box(s * (3.4 + (i % 2) * .5), -5.6 - (i % 3) * .5, -24 + i * 6, 5.6, 4.2, 5, ['#b06a3a', '#5d7a8c', '#8c8f97', '#a8894a', '#6d5a78'][(i * 2 + (s > 0 ? 1 : 0)) % 5]));
     b.push(...both(panel([[8, 5, -20], [11.8, 2.2, -14], [11.6, 2.2, 10], [7, 5.6, 16]], .3, '#b0452e')));
     return { body: b, eng: [[3.4, .4, 33.2, 2], [-3.4, .4, 33.2, 2], [0, 2.8, 33.2, 1.6]], guns: [], tips: [], fire: '#ffb25a', eye: [0, 11, 16] };
+  },
+});
+const TAU3 = Math.PI * 2 / 3;
+// ---- the Dominion's war fleet flies its own fighters: nothing on them is round where it could be sharp
+Object.assign(D, {
+  // A dart with three long blades set round a needle, like the head of a thistle.
+  thorn() {
+    const b = [loft([{ z: -9.5, w: .08, h: .08 }, { z: -5.5, w: .42, h: .42 }, { z: -1, w: .85, h: .95 }, { z: 3.2, w: .95, h: .95 }, { z: 5.4, w: .6, h: .6 }], 'main', 6), loft([{ z: -5.2, y: .32, w: .1, h: .1 }, { z: -3.2, y: .62, w: .34, h: .32 }, { z: -.8, y: .8, w: .3, h: .24 }], 'glass', 6), ringOf(1.05, .22, 3.4, 'second', 12)];
+    for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + i * TAU3; b.push(rot(panel([[.5, 0, -1.8], [1.6, 0, -.2], [5.2, 0, 4.4], [5.6, 0, 8.2], [2.6, 0, 4.6], [.7, 0, 4.8]], .1, 'main'), 0, 0, a), rot(panel([[2.0, 0, .9], [2.7, 0, 1.6], [4.9, 0, 5.4], [3.3, 0, 4.6]], .15, 'accent'), 0, 0, a), rot(tube(1.6, 0, -4.8, .4, .07, .13, 'metal', 5), 0, 0, a)); }
+    return { body: b, eng: [[0, 0, 5.5, .62]], guns: [[0, 1.6, -5], [1.4, -.8, -5], [-1.4, -.8, -5]], tips: [[0, 5.6, 8.2], [4.85, -2.8, 8.2]], fire: '#6ab0ff', eye: [0, .8, -2.6] };
+  },
+  // A fighter built inside its own wing: a hoop of armour with the pilot slung in the middle.
+  halo() {
+    const b = [loft([{ z: -4.6, w: .3, h: .24 }, { z: -3, w: .95, h: .8 }, { z: .6, w: 1.15, h: 1 }, { z: 3.4, w: .6, h: .55 }], 'main', 8), loft([{ z: -4.1, y: .2, w: .3, h: .22 }, { z: -2.6, y: .52, w: .62, h: .5 }, { z: -.6, y: .74, w: .5, h: .4 }], 'glass', 8)], N = 14, R = 4.6;
+    for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, c = (r, z, d) => [Math.cos(a + d) * r, Math.sin(a + d) * r, z], w = Math.PI / N, gap = i === 3 || i === 4 ? 0 : 1; if (!gap) continue; b.push(panel([c(R, -1.9, -w), c(R, -1.9, w), c(R - .35, 2.5, w), c(R - .35, 2.5, -w)], .24, i % 2 ? 'main' : 'second')); }
+    for (const a of [-.52, Math.PI + .52, -Math.PI / 2]) b.push(rot(panel([[.8, 0, -1], [4.3, 0, -.6], [4.3, 0, 1.2], [.8, 0, 1.8]], .16, 'accent'), 0, 0, a)); b.push(...both(tube(3.6, 2.9, -4.6, 1.2, .16, .26, 'metal', 6)), ...both(box(3.6, 2.9, 1.2, .7, .7, 2, 'second')));
+    return { body: b, eng: [[1.9, -4.0, 2.7, .42], [-1.9, -4.0, 2.7, .42], [0, 0, 3.4, .42]], guns: [[3.6, 2.9, -4.8], [-3.6, 2.9, -4.8]], tips: [[4.3, 0, 2.5], [-4.3, 0, 2.5]], fire: '#6ab0ff', eye: [0, .8, -2] };
+  },
+  // A heavy bomber, flat and wide as a ray, with a whip of a tail and its torpedoes under the wings.
+  manta() {
+    const b = [loft([{ z: -7.4, y: 0, w: 1.0, h: .2 }, { z: -4.6, y: .12, w: 2.2, h: .9 }, { z: 0, y: .2, w: 2.4, h: 1.35 }, { z: 5, y: .1, w: 1.3, h: .8 }, { z: 14, y: .1, w: .1, h: .1 }], 'main', 8), loft([{ z: -5.4, y: .7, w: .9, h: .2 }, { z: -3.8, y: 1.0, w: 1.3, h: .42 }, { z: -2, y: 1.3, w: .9, h: .32 }], 'glass', 8), box(0, 1.4, 1.2, 1.4, .5, 3.6, 'second')];
+    b.push(...both(panel([[1.6, 0, -5.4], [5.4, .5, -3.4], [10.6, -.7, 2.2], [9.8, -.7, 4.4], [5.4, .3, 3.2], [1.8, 0, 5]], .34, 'main')), ...both(panel([[6.6, .3, -1.7], [8.2, -.05, 0], [8.0, -.05, 3.3], [6.4, .25, 3.0]], .42, 'accent')), ...both(panel([[1.5, 0, -5.6], [2.4, 0, -8.6], [3.0, 0, -8.2], [2.9, .1, -4.8]], .28, 'second')));
+    for (const x of [3.6, 5.6]) b.push(...both(loft([{ z: -2.6, y: -1.0, w: .1, h: .1 }, { z: -1.6, y: -1.0, w: .42, h: .42 }, { z: 2.4, y: -1.0, w: .42, h: .42 }, { z: 2.8, y: -1.0, w: .24, h: .24 }], 'metal', 8, x)));
+    return { body: b, eng: [[2.0, .1, 4.8, .7], [-2.0, .1, 4.8, .7]], guns: [[2.7, 0, -8.6], [-2.7, 0, -8.6]], tips: [[10.4, -.7, 3.4], [-10.4, -.7, 3.4]], fire: '#6ab0ff', eye: [0, 1.3, -3.4] };
   },
 });
 // One of theirs, flown by us: the panels cut down, the ball painted.

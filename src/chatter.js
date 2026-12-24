@@ -463,6 +463,10 @@ O: That ship isn't built to go that fast. Lovely, isn't it?`,
 B: Tail gun's awake! Say hello, tail gun!
 E: It shoots BACKWARDS?
 R: Don't sit behind that ship. Good lesson for them.`,
+  skill_crossfire: `
+B: Both gunners are awake! Everybody duck!
+E: It's shooting at me AND at you! How many people are in there?
+J: Front, back, front, back! It's like a drum!`,
   skill_focus: `
 F: It's all one beam! Get off that line, get off that line!
 J: Point it away from me, please!
@@ -751,6 +755,11 @@ F: That wing just turned round the cockpit. Is it supposed to do that?`,
 B: Your repair drone just beeped something rude at mine.
 E: It shoots forwards AND backwards? Who allowed that?
 J: Three seats, one pilot. Who's in the other two? | B: Snacks.`,
+  ship_stormcrow: `
+B: Three seats, four guns and a glass ball. I want one.
+E: Don't follow the big one. The big one shoots back.
+J: Your gunner just waved at me! With the guns!
+O: Stormcrows flew home from places that aren't on my charts.`,
   ship_mirador: `
 Q: I know that ship. I tried to steal that ship.
 J: It's so shiny! I can see myself waving!

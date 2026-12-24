@@ -56,7 +56,7 @@
   <h1>Red Nova</h1>
   <p class="purse" id="purse1"></p>
   <div id="fresh" role="status" hidden><span id="freshT"></span><button id="freshB"></button></div>
-  <div class="acts"><p id="pitch"></p><div class="row mains"><button id="go" class="big">Launch</button><button id="war" class="big alt">Seven Jumps</button></div><div class="row"><button id="toMap" class="txt">Missions</button><button id="toHangar" class="txt">Hangar</button><button id="opt" class="txt">Settings</button><button id="freeBtn" class="txt"></button><button id="install" class="txt" hidden>Install app</button><button id="quitGame" class="txt" hidden>Quit</button></div></div>
+  <div class="acts"><p id="pitch"></p><div class="row mains"><button id="go" class="big">Launch</button><button id="toGreat" class="big alt">Great Battles</button><button id="war" class="big alt">Seven Jumps</button></div><div class="row"><button id="toMap" class="txt">Missions</button><button id="toHangar" class="txt">Hangar</button><button id="opt" class="txt">Settings</button><button id="freeBtn" class="txt"></button><button id="install" class="txt" hidden>Install app</button><button id="quitGame" class="txt" hidden>Quit</button></div></div>
 </main>
 
 <section id="map" class="screen dim2" hidden aria-labelledby="mapT">
@@ -68,6 +68,12 @@
 <section id="brief" class="screen" hidden aria-labelledby="briefT">
   <div class="card"><small id="briefW"></small><h2 id="briefT"></h2><p id="briefP"></p><p id="briefG"></p><div class="seg th" id="threat" role="group" aria-label="Threat level" hidden></div><div class="lvl" id="briefLv"><p></p></div><p id="briefL"></p></div>
   <div class="acts"><button id="launch" class="big">Launch</button><div class="row"><button id="briefHangar" class="txt">Ship and weapons</button><button class="txt back">Back</button></div></div>
+</section>
+
+<section id="great" class="screen" hidden aria-labelledby="gT">
+  <ol id="fronts" aria-label="Great Battles"></ol>
+  <div class="card"><small id="gW"></small><h2 id="gT"></h2><p id="gP"></p><ol id="gActs" aria-label="Acts"></ol><p id="gG"></p><div class="seg th" id="gTh" role="group" aria-label="Threat level" hidden></div><div class="lvl" id="gLv"></div><p id="gL"></p></div>
+  <div class="acts"><button id="gGo" class="big">Fight</button><div class="row"><button id="gNew" class="txt" hidden>Start over</button><button id="gHangar" class="txt">Ship and weapons</button><button class="txt back">Back</button></div></div>
 </section>
 
 <section id="hangar" class="screen" hidden aria-labelledby="hangT">

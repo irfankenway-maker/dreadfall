@@ -16,6 +16,7 @@ export const SHIP_VOICES = {
   anvil: { hi: 1900, lo: 95, t0: .042, d: .23, wave: 2, mouth: [2700, 420, .7], body: [82, .5], p: .7, echo: [.0165, .4], dirt: 2, step: [1, .82] },          // an old bomber: "pow, pew"
   halberd: { hi: 2700, lo: 85, t0: .036, d: .26, fm: [.5, .7], mouth: [3800, 460, .72], body: [68, .6], dirt: 3, two: [.5, .012, .7], echo: [.021, .42], step: [1, .94, .89] },   // big guns, two at once
   heron: { hi: 2500, lo: 300, t0: .05, d: .24, wave: 0, fm: [2, .8], mouth: [3400, 900, .55], wob: [31, .05], body: [140, .3], echo: [.0125, .5], step: [1, 1.06] },               // round and warm, a little wobble
+  stormcrow: { hi: 2200, lo: 150, t0: .04, d: .25, wave: 2, mouth: [3100, 560, .66], body: [96, .46], p: .62, dirt: 1.6, two: [1.5, .034, .42], echo: [.0145, .46], step: [1, .944, 1.06, .89] },   // deep double beat: "pa-pow, pa-pow"
   mirador: { hi: 5600, lo: 640, t0: .038, d: .27, wave: 0, fm: [3.01, 1.1], mouth: [8200, 2100, .3], body: [260, .1], p: .28, echo: [.0071, .62], dirt: 1, step: [1, 1.122, 1.26] },    // polished chrome: it rings
   sickle: { hi: 3500, lo: 250, t0: .032, d: .18, wave: 3, mouth: [5000, 900, .5], body: [140, .34], p: .55, dirt: 1.4, echo: [.0098, .38], step: [1.19, 1, .84] },                                // snappy, three falling notes: "pew, pew, pow"
   turncoat: { hi: 4100, lo: 330, t0: .058, d: .24, wave: 0, mouth: [5600, 1500, .5], body: [180, .16], p: .42, echo: [.0113, .42], dirt: 1.3, step: [1, 1.09] },                            // a long, smooth "peeew"
@@ -44,6 +45,9 @@ export const FOE_VOICES = {
   clangun: { hi: 1450, lo: 190, t0: .03, d: .23, wave: 2, fm: [.5, .7], mouth: [2300, 720, .7], body: [100, .45], p: .85, dirt: 2.2, echo: [.0172, .44] },                             // clan turret: a junkyard cannon
   heavy: { hi: 1050, lo: 48, t0: .085, d: .62, wave: 1, fm: [.5, 2], mouth: [1900, 230, .74], body: [46, 1.5], p: .9, dirt: 3, two: [.66, .02, .6], echo: [.034, .5], vol: 1.25 },
   ourA: { lo: 260, d: .17, body: [170, .2] }, ourB: { hi: 4500, lo: 460, t0: .021, d: .12, wave: 3, mouth: [6200, 1600, .5], body: [230, .1], echo: [.0055, .36] },
+  halo: { hi: 3000, lo: 260, t0: .03, d: .17, wave: 1, mouth: [4200, 900, .6], body: [150, .2], p: .5, echo: [.0084, .34] },
+  thorn: { hi: 4200, lo: 420, t0: .02, d: .12, wave: 3, mouth: [6000, 1500, .5], body: [220, .12], p: .42, echo: [.006, .34] },
+  manta: { hi: 1900, lo: 120, t0: .05, d: .28, wave: 2, mouth: [2600, 480, .7], body: [84, .5], p: .7, echo: [.015, .4], two: [.75, .02, .4] },
   gunner: { hi: 2600, lo: 340, t0: .02, d: .12, wave: 2, mouth: [3600, 1100, .6], body: [160, .3], p: .7, echo: [.0125, .36] },
   drone: { hi: 6100, lo: 1200, t0: .017, d: .09, wave: 0, fm: [2, .8], mouth: [8000, 3000, .4], body: [300, .03], p: .25, dirt: 1, echo: [.0031, .46] },
 };

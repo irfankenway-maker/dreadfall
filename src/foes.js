@@ -11,7 +11,7 @@ import { buzz } from './input.js';
 
 const a = V(), b = V(), c = V(), n = V(), w = V(), q1 = Q();
 const COL = Object.fromEntries(Object.entries(SIDE).map(([k, s]) => [k, HDR(...s.col)])), HEAVY = HDR(.5, 3.4, .6), HEAVYC = HDR(.5, 1.4, 4), FLAK = HDR(2.6, 1.5, .6), OURS = HDR(3.4, .5, .2), SMOKEY = HDR(1, .5, .2);
-const SLOTS = [[-40, 4, 12], [40, 2, 12], [-78, 9, 36]], EDGE = 2350;
+const SLOTS = [[-40, 4, 12], [40, 2, 12], [-78, 9, 36]];
 
 // An elite pilot flies the same ship better, behind a shield of its own. Gold bolts and a gold trail give them away.
 const GOLD = HDR(3.6, 2, .3), best = {}, elite = (k) => { const T = TYPES[k]; return (best[k] ||= { ...T, name: `Elite ${T.name}`, hp: T.hp * 1.15, sh: (T.sh || 0) + T.hp * .45, turn: T.turn * 1.12, v: T.v * 1.04, score: T.score * 2, gun: [T.gun[0] * 1.08, T.gun[1] + 1, T.gun[2]], trail: '#ffc24a' }); };
@@ -29,7 +29,7 @@ export const FOES = {
   hidden(v) { const cam = this.cam, half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect); cam.getWorldDirection(n); c.subVectors(v, this.p.pos).normalize(); return Math.acos(clamp(n.dot(c), -1, 1)) - half - .16; },
   // Where the next fighters come from: a side you are not looking at, inside the battle, with nothing solid in the way.
   entry(R, out) {
-    const p = this.p; let bs = 1e9; for (let k = 0; k < 40; k++) { w.set(sym(), sym(.45), sym()).normalize().multiplyScalar(R * rnd(.85, 1.15)).add(p.pos); w.y = clamp(w.y, -520, 620); const h = this.opening ? 1 : this.hidden(w), s = (h < .1 ? 3000 - h * 1500 : h * 200) + Math.max(0, Math.hypot(w.x, w.z) - EDGE) * 2 + (this.gapAt(w, null) < 70 ? 900 : 0) + rnd(200); if (s < bs) { bs = s; out.copy(w); } }
+    const p = this.p; let bs = 1e9; for (let k = 0; k < 40; k++) { w.set(sym(), sym(.45), sym()).normalize().multiplyScalar(R * rnd(.85, 1.15)).add(p.pos); w.y = clamp(w.y, this.floor ?? -520, 620); const h = this.opening ? 1 : this.hidden(w), s = (h < .1 ? 3000 - h * 1500 : h * 200) + Math.max(0, Math.hypot(w.x, w.z) - (this.arena - 250)) * 2 + (this.gapAt(w, null) < 70 ? 900 : 0) + rnd(200); if (s < bs) { bs = s; out.copy(w); } }
     b.subVectors(out, p.pos).normalize(); const f = b.dot(p.fwd), r = b.dot(p.rt); return f < -.6 ? 'behind' : b.y > .5 ? 'above' : b.y < -.5 ? 'below' : r < 0 ? 'the left' : 'the right';
   },
   spawn(types, o = {}) {
@@ -82,7 +82,7 @@ export const FOES = {
     else if (d.stT <= 0) { d.st = d.st === 'hunt' || quiet || lost || this.hunters >= 2 + (this.si > 0 || this.level > 2) + this.D.hunt && !T.ace ? 'roam' : 'hunt'; d.stT = d.st === 'hunt' ? (T.msl ? 9 : 6) : (T.ace ? 2 : 3.4) + rnd(3.5); d.wt = 0; }
     if (d.st === 'hunt' && !lost) { d.wp.copy(p.pos).addScaledVector(p.vel, clamp(L / 480, 0, .9)); if (T.msl && L < 900 && front < .3 && P.fwd) d.wp.addScaledVector(P.fwd, -170); if (L < 125) { d.st = 'roam'; d.stT = rnd(3, 5); d.wt = 0; } }
     else if (d.wt <= 0 || d.wp.distanceToSquared(d.pos) < 9000) {   // fly about where you can see them and get at them
-      d.wt = 5; const R = T.roam || 500, home = d.pal || d.extra ? d.pos : null; for (let k = 0; k < 12; k++) { if (home) d.wp.set(sym(), sym(.5), sym()).normalize().multiplyScalar(rnd(350, 700)).add(home); else d.wp.copy(me.pos).addScaledVector(me.fwd, R * rnd(.5, 1.5)).add(a.set(sym(), sym(.55), sym()).multiplyScalar(R * .8)); d.wp.y = clamp(d.wp.y, -560, 660); const r = Math.hypot(d.wp.x, d.wp.z); if (r > EDGE) { d.wp.x *= EDGE / r; d.wp.z *= EDGE / r; } if (this.gapAt(d.wp, null) > 60) break; }
+      d.wt = 5; const R = T.roam || 500, home = d.pal || d.extra ? d.pos : null; for (let k = 0; k < 12; k++) { if (home) d.wp.set(sym(), sym(.5), sym()).normalize().multiplyScalar(rnd(350, 700)).add(home); else d.wp.copy(me.pos).addScaledVector(me.fwd, R * rnd(.5, 1.5)).add(a.set(sym(), sym(.55), sym()).multiplyScalar(R * .8)); d.wp.y = clamp(d.wp.y, -560, 660); const r = Math.hypot(d.wp.x, d.wp.z); if (r > (this.arena - 250)) { d.wp.x *= (this.arena - 250) / r; d.wp.z *= (this.arena - 250) / r; } if (this.gapAt(d.wp, null) > 60) break; }
     }
     if (d.st === 'roam' && L < 330 && front < 0) sp *= 1.14; d.chased = !d.pal && this.missiles.some((m) => m.on && m.tg === d && m.p.distanceToSquared(d.pos) < 90000); if (L > (T.from || 900) + 250 && P === me) sp *= 1.7;
     c.subVectors(d.wp, d.pos).normalize(); const wv = d.chased ? .8 : T.ace ? .4 : .22; c.addScaledVector(d.up, Math.sin(this.t * 1.5 + d.ph) * wv * .6).addScaledVector(b.crossVectors(d.fwd, d.up), Math.sin(this.t * 1.9 + d.ph * 2) * wv).normalize(); this.steer(d, c, sp, T.turn * (d.brk > 0 ? 2.1 : d.chased && this.D.evade ? 1.25 : 1), dt); this.pose2(d, dt);
@@ -104,7 +104,7 @@ export const FOES = {
   // ---- torpedoes for the Hearth
   torpedo(d, dt) { const G = this.G; if (!G?.home) return; c.subVectors(G.home, d.pos); const L = c.length(); c.divideScalar(L); const sp = d.T.v + this.level * 3; d.fwd.lerp(c, Math.min(1, dt * .8)).normalize(); d.vel.copy(d.fwd).multiplyScalar(sp); d.vel.y += Math.sin(this.t * 1.1 + d.ph) * 14; d.pos.addScaledVector(d.vel, dt); const g = this.gapAt(d.pos, n); if (g < 30 && L > 420) d.pos.addScaledVector(n, dt * 90); d.obj.position.copy(d.pos); face(d.obj.quaternion, d.fwd, Y); this.fx.feed(d.rib, d.pos, dt); this.fx.light(d.pos, 80, COL.dom, 1.4, .05); d.home = L; },
   // ---- the courier runs for its life, and jumps when the clock runs out
-  runAway(d, dt) { const p = this.p; if (d.wt <= 0 || d.wp.distanceToSquared(d.pos) < 30000) { d.wt = 3.2; for (let k = 0; k < 14; k++) { a.subVectors(d.pos, p.pos).setY(0).normalize(); d.wp.copy(d.pos).addScaledVector(a, 700).add(b.set(sym(700), sym(260), sym(700))); const r = Math.hypot(d.wp.x, d.wp.z); if (r > EDGE * .86) { b.set(-d.wp.z, 0, d.wp.x).normalize(); if (b.dot(d.fwd) < 0) b.negate(); d.wp.multiplyScalar(EDGE * .72 / r).addScaledVector(b, 700); } d.wp.y = clamp(d.wp.y, -420, 520); if (this.gapAt(d.wp, null) > 80) break; } } c.subVectors(d.wp, d.pos).normalize(); this.steer(d, c, d.T.v * (d.dist < 700 ? 1.14 : d.dist > 1600 ? .86 : 1), d.T.turn, dt); this.pose2(d, dt); },
+  runAway(d, dt) { const p = this.p; if (d.wt <= 0 || d.wp.distanceToSquared(d.pos) < 30000) { d.wt = 3.2; for (let k = 0; k < 14; k++) { a.subVectors(d.pos, p.pos).setY(0).normalize(); d.wp.copy(d.pos).addScaledVector(a, 700).add(b.set(sym(700), sym(260), sym(700))); const r = Math.hypot(d.wp.x, d.wp.z); if (r > (this.arena - 250) * .86) { b.set(-d.wp.z, 0, d.wp.x).normalize(); if (b.dot(d.fwd) < 0) b.negate(); d.wp.multiplyScalar((this.arena - 250) * .72 / r).addScaledVector(b, 700); } d.wp.y = clamp(d.wp.y, -420, 520); if (this.gapAt(d.wp, null) > 80) break; } } c.subVectors(d.wp, d.pos).normalize(); this.steer(d, c, d.T.v * (d.dist < 700 ? 1.14 : d.dist > 1600 ? .86 : 1), d.T.turn, dt); this.pose2(d, dt); },
 
   // ---------------------------------------------------------------- the battle around you: friendly squadrons against their fighters, and big ships trading fire
   crowd() { this.crowdT = 0; this.crowdN = this.quality ? 4 : 3; if (this.mission.twist?.id === 'alone') this.crowdN = 2; for (let i = 0; i < this.crowdN; i++) this.stray(i % 2 === 0, true); },
@@ -122,11 +122,12 @@ export const FOES = {
     const p = this.p, quiet = this.dead || this.result || p.hid > 0, D = this.D; for (const S of this.caps) {
       if (S.dead || S.dying || S.arr || S.old || S.friend || S.far) continue; const L0 = S.pos.distanceTo(p.pos) - S.r; if (L0 > 1700) continue; S.aimT = (S.aimT || 0) - dt; const turn = S.aimT <= 0; if (turn) S.aimT = .08; q1.copy(S.quat).invert(); S.open_ ||= { t: 0 }; S.open_.t -= dt; let best = null, bs = 1e9;
       for (const g of S.guns) { if (g.dead) continue; const f = g.foe; if (f) { f.jam = Math.max(0, (f.jam || 0) - dt); f.gun -= dt; f.hurt = Math.max(0, f.hurt - dt * 5); if (f.jam > 0) { if (Math.random() < dt * 14) this.fx.spark(g.wp, 1, COL.clan, 30, .3); continue; } } b.subVectors(p.pos, g.wp); const L = b.length(); if (turn) { c.copy(b).divideScalar(L).applyQuaternion(q1); g.aim.lerp(c, L < 1700 ? .16 : .04).normalize(); } if (!f || quiet) continue; if (f.burst > 0 && f.gun <= 0 && L < 1700) { this.fireGun(S, g, f, L); continue; } const R = REACH[g.type]; if (L > R || f.gun > 0 || S.open_.t > 0) continue; n.copy(g.ln).applyQuaternion(S.quat); if (n.dot(b) / L < .03) continue; const s = L / R + rnd(.7); if (s < bs) { bs = s; best = g; } }
-      if (turn) S.turnGuns(); if (best && this.sees(best.wp, p.pos, 20)) { S.open_.t = (S.kind === 'carrier' ? 1.7 : S.kind === 'titan' ? 2.3 : S.r > 400 ? 1.3 : S.r > 150 ? 1.6 : 2.5) / D.fire * rnd(.7, 1.4) * (S.t < 6 ? 2 : 1); this.fireGun(S, best, best.foe, best.wp.distanceTo(p.pos)); } else if (best) S.open_.t = .12;
+      if (turn) S.turnGuns(); if (best && this.sees(best.wp, p.pos, 20)) { S.open_.t = (S.kind === 'carrier' ? 1.7 : S.kind === 'titan' ? 2.3 : S.bare ? 2.6 : S.kind === 'crown' ? 2.3 : S.r > 400 ? 1.3 : S.r > 150 ? 1.6 : 2.5) / D.fire * rnd(.7, 1.4) * (S.t < 6 ? 2 : 1); this.fireGun(S, best, best.foe, best.wp.distanceTo(p.pos)); } else if (best) S.open_.t = .12;
     }
   },
   fireGun(S, g, f, L) {
     const col = S.side === 'raider' ? COL.clan : COL.dom, big = S.side === 'raider' ? HEAVYC : HEAVY; a.copy(g.wp).addScaledVector(n.copy(g.ln).applyQuaternion(S.quat), 5); if (g.type === 'light') this.volley(f, [560, 3, 3.4], L, col, 2.6, 1.1, w2.copy(a).clone()); else if (g.type === 'heavy') this.volley(f, [470, 1, 10], L, big, 4.4, 2.6, w2.copy(a).clone());
+    else if (g.type === 'battery') this.volley(f, [400, 3, 6], L, big, 8, 4.2, w2.copy(a).clone());
     else if (g.type === 'flak') { f.gun = 1.5 / this.D.fire * rnd(.8, 1.3); const p = this.p, r = 58 / this.D.aim; c.copy(p.pos).addScaledVector(p.vel, .28).add(w.set(sym(r), sym(r), sym(r))); const l = c.distanceTo(a); this.bullets.push({ p: a.clone(), v: w.subVectors(c, a).normalize().multiplyScalar(1500).clone(), sp: 1500, life: l / 1500, w: .7, len: 40, col: FLAK, lamp: 40, fin: 1.6, burst: 1 }); this.later(l / 1500, () => { this.fx.boom(c2(c), .4); play('flak', .5); if (c2(c).distanceTo(this.p.pos) < 40) this.hurt(4, false, c2(c)); }, c.clone()); }
     else if (g.type === 'launcher') { if (this.airb >= this.D.foes || this.t < this.foeGap || L < 260) { f.gun = 1; return; } const hide = this.M.hide / this.J.stealth; f.gun = 15 * hide / this.D.fire; this.airb++; this.foeGap = this.t + 2.4 * hide; this.launch('foe', this.p, a, w.copy(n).multiplyScalar(150), L > 900 ? FAR : FOEM); this.incoming = true; this.onEvent('warn'); this.call('missile', f); }
   },
@@ -147,5 +148,5 @@ export const FOES = {
   },
 };
 let held = null; const c2 = () => held;
-const REACH = { light: 1050, heavy: 1700, flak: 560, launcher: 1500 }, w2 = V(), w3 = V(), w4 = Q(), solid = (d) => !!(d.part || d.T.site || d.T.big);
+const REACH = { battery: 1600, light: 1050, heavy: 1700, flak: 560, launcher: 1500 }, w2 = V(), w3 = V(), w4 = Q(), solid = (d) => !!(d.part || d.T.site || d.T.big);
 export { solid };
