@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { pad } from './pad.js';
 import { V, Q, Y, RIGHT, FRONT, FWD, clamp, damp, wrap, face } from './math.js';
 import { SHIPS, WEAPONS, CANNONS, LEVELS, SKILLS, PARTS, fitted, mods, mode, coat } from './data.js';
+import { harder } from './threat.js';
 import { MISSIONS } from './campaign.js';
 import { makeShip, makeMissile, animate, repaint, outfit } from './ships.js';
 import { makeWingman, makeOurs } from './props.js';
@@ -53,8 +54,8 @@ export class Game {
     for (const d of this.foes) if (!d.part) this.retire(d); for (const d of this.pals) this.retire(d); for (const d of this.wrecks) this.bin(d); this.foes.length = this.pals.length = this.wrecks.length = this.bullets.length = this.beams.length = this.lights.length = this.drones.length = this.holes.length = 0; for (const m of this.missiles) this.kill(m);
     this.clearCaps(); this.fx.clear(); this.salvo = null; this.beamT = 0; this.beam.k = 0; for (const f of this.crew) f.obj.visible = false; this.endGoal(); this.fall = null;
   }
-  base(run) {
-    this.run = run || null; const M = this.M = mods(this.run, this.kind), D = this.D = mode.free ? LEVELS.free : LEVELS[settings.level] || LEVELS.normal; M.wing *= D.wing; this.clearAll(); const p = this.p; p.sx = p.sy = p.bank = p.hid = 0; p.speed = 172; this.C = this.gunType || CANNONS.pulse;
+  base(run, threat = 0) {
+    this.run = run || null; const M = this.M = mods(this.run, this.kind), D = this.D = harder(mode.free ? LEVELS.free : LEVELS[settings.level] || LEVELS.normal, threat); M.wing *= D.wing; this.clearAll(); const p = this.p; p.sx = p.sy = p.bank = p.hid = 0; p.speed = 172; this.C = this.gunType || CANNONS.pulse;
     this.hullMax = Math.round(this.J.hull * M.hull); this.shMax = Math.round(this.J.shield * M.shield); this.msl = this.J.msl; this.rails = Array(this.J.rails + M.rail).fill(1); this.sp = this.spMax = Math.max(1, Math.round(this.J.sp * this.W.sp * M.sp)); this.flareMax = D.flare * M.flares; this.skillMax = this.K.wait * M.skill;
     Object.assign(this, { hull: this.hullMax, sh: this.shMax, sinceHit: 9, boost: 1, boostLock: false, boosting: 0, braking: 0, drift: 0, gunT: 0, gunN: 0, heat: 0, over: false, rest: false, heatT: 9, time: 0, score: 0, kills: 0, mine: 0, target: null, lock: 0, locked: false, slow: 1, slowT: 0, out: 0, warnT: 0, incoming: false, inc: null, endT: 0, result: null, hitT: 0, combo: 0, comboT: 0, flash: 0, freeze: 0, dead: false, need: 0, reactT: 0, order: 'split', orderT: 0, flareT: 0, decoyT: 0, burstT: 0, pickT: 0, swapT: 0, aimT: 0, tk: 0, grab: 0, veer: 0, help: 0, skim: 0, level: 0, spT: 1, skillT: 0, skillOn: 0, airb: 0, foeGap: 0, near: 1e9, si: -1, said: {}, aimed: false, seek: [], marks: [], fuse: 0, tint: 0, hullShake: 0 });
     this.ship.visible = true; this.ship.userData.mat.userData.u.hot.value = 0; const T = this.ship.userData.tips; this.ribs = (T.length ? T : [[-6, 0, 2], [6, 0, 2]]).slice(0, 2).map(() => this.fx.ribbon('#ffd8b0', .16, .8));
@@ -62,10 +63,10 @@ export class Game {
   place(x, y, z, yaw = 0, pitch = 0) { const p = this.p; p.pos.set(x, y, z); p.q.setFromEuler(eu.set(pitch, yaw, 0, 'YXZ')); p.bank = 0; this.derive(); p.vel.copy(p.fwd).multiplyScalar(p.speed); this.cq.copy(p.q); this.placeCam(1, true); }
 
   start(mission, ship, weapon, cannon, run) {
-    this.mission = mission; this.W = WEAPONS[weapon]; this.gunType = CANNONS[cannon]; this.setShip(ship); this.base(run); this.loadPlace(mission); this.level = mission.level ?? (this.D.extra ? MISSIONS.indexOf(mission) * .24 : 0); if (run) this.hull = Math.min(this.hullMax, Math.max(1, run.hull * this.hullMax));
-    this.time = this.timeMax = Math.round(mission.time * this.D.time); this.mode = 'play'; const TW = mission.twist?.id; this.hunted = 32; this.allies = TW === 'alone' ? [] : this.crew; if (TW === 'light') { this.msl = Math.ceil(this.msl * .45); this.sp = this.spMax = Math.ceil(this.sp * .5); }
+    this.mission = mission; this.W = WEAPONS[weapon]; this.gunType = CANNONS[cannon]; this.setShip(ship); const L = (this.perks = mission.rules || []); this.trophy = 0; this.base(run, mission.threat); if (L.includes('storm')) this.M.regen *= .5; if (L.includes('hot')) this.M.cool *= .72; this.loadPlace(mission); this.level = mission.level ?? (this.D.extra ? MISSIONS.findIndex((m) => m.id === mission.id) * .24 : 0); if (run) this.hull = Math.min(this.hullMax, Math.max(1, run.hull * this.hullMax));
+    this.time = this.timeMax = Math.round(mission.time * this.D.time); this.mode = 'play'; const TW = mission.twist?.id; this.hunted = TW === 'hunted' || L.some((r) => r === 'hunter' || r === 'pair') ? 32 : -1; this.allies = TW === 'alone' ? [] : this.crew; if (TW === 'light' || L.includes('light')) { this.msl = Math.ceil(this.msl * .45); this.sp = this.spMax = Math.ceil(this.sp * .5); }
     this.place(0, 40, 1750); for (const f of this.allies) { f.obj.visible = true; f.fwd.copy(this.p.fwd); f.up.set(0, 1, 0); f.tg = null; f.away = 0; this.slot(f, f.pos); }
-    this.opening = true; this.fleet(mission); if (TW === 'mines') this.minefield(26); this.crowd(); if (mission.kind) this.onEvent('chat', 'open_' + mission.kind); else this.onEvent('radio', mission.open); this.nextStage(); this.opening = false;
+    this.opening = true; this.fleet(mission); if (TW === 'mines' || L.includes('mines')) this.minefield(26); this.crowd(); if (mission.kind) this.onEvent('chat', 'open_' + mission.kind); else this.onEvent('radio', mission.open); this.nextStage(); this.opening = false;
   }
   menu(ship, weapon) { this.W = WEAPONS[weapon]; this.setShip(ship); this.base(); this.mode = 'menu'; this.show = 0; this.p.speed = 60; this.place(0, 40, 1750, .35); if (this.space) this.fleet({ place: this.space.place, stages: [] }, true); }
 

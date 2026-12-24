@@ -1,3 +1,4 @@
+import { arm, strength } from './threat.js';
 import * as THREE from 'three';
 import { Space, PLACES } from './space.js';
 import { makeShip, animate } from './ships.js';
@@ -12,7 +13,7 @@ window.lab = { THREE, sc, cam, post, r, Capital, makeShip, animate, shine, wipe,
 window.ready = 1;
 import { FX } from './fx.js'; import { Capital as CC, blueprint } from './capital.js'; Object.assign(lab, { FX, blueprint });
 import { Game } from './game.js'; import { input, settings } from './input.js'; import { MISSIONS, sortie, finale, KINDS } from './campaign.js'; import * as data from './data.js';
-lab.sim = () => { if (lab.g) return lab.g; lab.fx = new FX(sc); const g = (lab.g = new Game(sc, lab.fx, cam, r)); g.quality = 1; g.lamp = shine; lab.log = []; g.onEvent = (n, x, y) => lab.log.push([+g.t.toFixed(1), n, typeof x === 'string' ? x : x?.text || x?.name || (Array.isArray(x) ? 'lines' : '')].join(' ')); window.sa = { game: g, input, settings, THREE, fx: lab.fx, cam, save: data.save, MISSIONS, sortie, finale, KINDS, data }; return g; };
+lab.sim = () => { if (lab.g) return lab.g; lab.fx = new FX(sc); const g = (lab.g = new Game(sc, lab.fx, cam, r)); g.quality = 1; g.lamp = shine; lab.log = []; g.onEvent = (n, x, y) => lab.log.push([+g.t.toFixed(1), n, typeof x === 'string' ? x : x?.text || x?.name || (Array.isArray(x) ? 'lines' : '')].join(' ')); window.sa = { game: g, input, settings, THREE, fx: lab.fx, cam, save: data.save, MISSIONS, sortie, finale, KINDS, data, arm, strength }; return g; };
 lab.fly = (m, ship = 'lodestar', wep = 'quad', can = 'pulse', run) => { const g = lab.sim(); g.start(m, ship, wep, can, run); return g; };
 lab.tick = (n, skill = 1, dt = 1 / 60, fx = true) => { const g = lab.g; for (let i = 0; i < n; i++) { if (skill >= 0) bot(skill); g.step(dt); cam.updateMatrixWorld(); lab.fx.update(dt, cam, g.bullets, g.beams); if (i < n - 1) wipe(); } };
 lab.shot = () => { const g = lab.g; cam.updateMatrixWorld(); g.space.update(.016, cam, g.p.vel, g.p.pos); settle(cam); const u = post.last.uniforms; g.space.sunSeen(cam, null, u.sun.value); u.sunC.value.copy(g.space.sunC); post.begin(); r.render(sc, cam); post.end(); wipe(); };

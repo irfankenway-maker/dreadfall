@@ -14,6 +14,7 @@ export const TYPES = {
   courier: { name: 'Courier', of: 'dom', hp: 620, sh: 260, r: 26, v: 142, turn: .45, score: 2500, big: true, flee: true, mass: 2.4 },
   vesper: { name: 'Vesper', look: 'warden', of: 'dom', hp: 760, sh: 300, r: 15, v: 186, turn: 1.42, score: 3000, gun: [700, 7, 5], guns: 780, msl: 6.5, at: [260, 1700], ace: true, from: 1500, roam: 700, mass: 2, paint: ['#14161c', '#e8e4da', '#e23a4a', 'Splinter', 'gloss'] },
   rake: { name: 'Jessamy Rake', look: 'sickle', of: 'clan', hp: 760, sh: 160, r: 15, v: 178, turn: 1.4, score: 2500, gun: [620, 8, 5], guns: 700, msl: 8, at: [260, 1400], ace: true, from: 1400, roam: 600, mass: 1, paint: ['#3a1420', '#e8b04a', '#58c8ff', 'Tiger', 'gloss'] },
+  hunter: { name: 'Bounty hunter', look: 'sickle', of: 'clan', hp: 420, sh: 170, r: 15, v: 180, turn: 1.4, score: 3000, gun: [680, 6, 5], guns: 740, msl: 8, at: [260, 1500], ace: true, from: 1500, roam: 650, mass: 1.8, paint: ['#1a1408', '#ffb43a', '#ff5a2a', 'Splinter', 'gloss'] },
   torp: { name: 'Torpedo', look: 'torp', of: 'dom', hp: 26, r: 14, v: 132, score: 200, path: true, mass: .9 },
   mine: { name: 'Mine', look: 'mine', of: 'dom', hp: 16, r: 13, score: 60, site: true, still: true, mass: 1.1 },
   sentry: { name: 'Sentry gun', look: 'sentry', of: 'dom', hp: 105, r: 18, score: 220, site: true, still: true, gun: [500, 3, 5], guns: 950, mass: 1.3 },

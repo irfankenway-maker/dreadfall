@@ -85,7 +85,7 @@ export const shopMax = (k) => SHOP[k].max || 5, shopCost = (k) => Math.round(SHO
 // ---------------------------------------------------------------- ship parts: pulled out of the wrecks of what you shoot down, and fitted to each ship by itself.
 // up = what gets better (this much at Mark 1, a third more at each Mark after that), down = what it costs. A part you find twice goes up a Mark.
 export const SLOTS = { engine: { name: 'Engine', std: 'Fleet engine' }, wings: { name: 'Wings', std: 'Fleet wings' }, core: { name: 'Reactor', std: 'Fleet reactor' }, shield: { name: 'Shield', std: 'Fleet shield' }, hull: { name: 'Hull', std: 'Fleet hull' }, eye: { name: 'Computer', std: 'Fleet computer' } };
-export const MARKS = ['', 'Mk I', 'Mk II', 'Mk III'], TOPMARK = 3, SCRAP = 350;
+export const MARKS = ['', 'Mk 1', 'Mk 2', 'Mk 3', 'Mk 4', 'Mk 5'], TOPMARK = 5, SCRAP = 350;
 export const PARTS = {
   corvette: { slot: 'engine', name: 'Corvette drive', from: 'a corvette', up: { push: .25, top: .06 }, down: { turn: .04 }, col: '#ff9a4a' },
   burner: { slot: 'engine', name: 'Twin burner', from: 'a Raider', up: { push: .5 }, down: { cool: .1 }, col: '#ff5a2a' },
@@ -116,21 +116,28 @@ export const PARTS = {
   snap: { slot: 'eye', name: 'Snap computer', from: 'a Talon', up: { lock: .35 }, down: { range: .08 } },
   spot: { slot: 'eye', name: 'Weak spot finder', from: 'a Mauler', up: { crack: .35 }, down: { dmg: .06 } },
   siege: { slot: 'eye', name: 'Siege computer', from: 'a frigate', up: { ripper: .28 }, down: { lock: .12 } },
+  // prototypes: nothing given up for what they do. Only the higher threats have them.
+  comet: { slot: 'engine', name: 'Comet drive', from: 'threat 3 and higher', rare: true, proto: true, up: { push: .3, top: .08, turn: .04 }, down: {}, col: '#ffe08a' },
+  razor: { slot: 'wings', name: 'Razor wings', from: 'threat 3 and higher', rare: true, proto: true, up: { turn: .11, slide: .25, reach: .08 }, down: {} },
+  sun: { slot: 'core', name: 'Captive sun', from: 'threat 3 and higher', rare: true, proto: true, up: { gun: .14, cool: .2, sdmg: .1 }, down: {} },
+  mirror: { slot: 'shield', name: 'Mirror shield', from: 'threat 3 and higher', rare: true, proto: true, up: { shield: .24, regen: .3 }, down: {} },
+  phoenix: { slot: 'hull', name: 'Phoenix hull', from: 'threat 3 and higher', rare: true, proto: true, up: { hull: .18, medic: .015 }, down: {} },
+  oracle: { slot: 'eye', name: 'Oracle', from: 'threat 3 and higher', rare: true, proto: true, up: { lock: .25, crack: .22, ripper: .16 }, down: {} },
   vesper: { slot: 'eye', name: "Vesper's computer", from: 'Vesper', rare: true, up: { lock: .25, crack: .25, motor: .12 }, down: { hull: .06 } },
 };
 // What each number means, in words, and which way round it counts.
 const WORDS = { push: ['speeds up', '% quicker'], top: ['', '% top speed'], turn: ['turns', '% tighter'], hide: ['enemy missiles', '% rarer'], slide: ['swings', '% harder in a drift'], reach: ['lasers reach', '% further'], hot: ['lasers heat up', '% faster'], close: ['', '% damage up close'], cool: ['lasers cool', '% quicker'], gun: ['', '% laser damage'], dmg: ['', '% seeker damage'], sdmg: ['', '% special weapon damage'], skill: ['ship trick ready', '% sooner'], sload: ['special weapons reload', '% quicker'], shield: ['', '% shield'], regen: ['shield fills', '% quicker'], hull: ['', '% hull'], medic: ['each kill repairs', '% hull'], sp: ['', '% special weapons'], range: ['locks on from', '% further'], lock: ['locks on', '% faster'], crack: ['', '% laser damage to a locked target'], ripper: ['', '% laser damage to big ships'], motor: ['missiles fly', '% faster'] };
-const DOWN = { push: ['speeds up', '% slower'], turn: ['turns', '% wider'], cool: ['lasers cool', '% slower'], regen: ['shield fills', '% slower'], lock: ['locks on', '% slower'], range: ['locks on from', '% closer'] }, BIG = { rail: ['One more seeker ready', 'and reloads 12% quicker', 'and reloads 24% quicker'], nova: ['Breaks in a burst that stuns', 'and fills 15% quicker', 'and fills 30% quicker'], react: ['Shrugs off one hit every 12 seconds'] };
+const DOWN = { push: ['speeds up', '% slower'], turn: ['turns', '% wider'], cool: ['lasers cool', '% slower'], regen: ['shield fills', '% slower'], lock: ['locks on', '% slower'], range: ['locks on from', '% closer'] }, BIG = { rail: ['One more seeker ready', ...[12, 24, 36, 48].map((n) => `and reloads ${n}% quicker`)], nova: ['Breaks in a burst that stuns', ...[15, 30, 45, 60].map((n) => `and fills ${n}% quicker`)], react: ['Shrugs off one hit every 12 seconds'] };
 export const power = (mark) => 1 + (Math.max(1, mark) - 1) / 3, cap = (t) => t[0].toUpperCase() + t.slice(1);
 export function partText(id, mark = 1) {
   const P = PARTS[id], up = [], down = []; for (const [k, v] of Object.entries(P.up)) { if (BIG[k]) { up.push(BIG[k][0] + (BIG[k][mark - 1] && mark > 1 ? ', ' + BIG[k][mark - 1] : '')); continue; } const n = Math.round(v * power(mark) * 100), [a, z] = WORDS[k]; up.push(cap(a ? `${a} ${n}${z}` : `+${n}${z}`)); } for (const [k, v] of Object.entries(P.down)) { const n = Math.round(v * 100), [a, z] = DOWN[k] || WORDS[k]; down.push(cap(a ? `${a} ${n}${z}` : `-${n}${z}`)); } return { up, down };
 }
 export const fitted = (ship) => { const F = save.fit?.[ship] || {}; return Object.fromEntries(Object.keys(SLOTS).map((s) => [s, save.parts?.[F[s]] && PARTS[F[s]]?.slot === s ? F[s] : null])); };
 export function fit(ship, slot, id) { save.fit ||= {}; (save.fit[ship] ||= {})[slot] = id || null; persist(); }
-// You found a part: new, one Mark better, or scrap when it is already as good as it gets.
-export function gain(id) { save.parts ||= {}; const had = save.parts[id] || 0; if (had >= TOPMARK) { save.credits += SCRAP; persist(); return { id, mark: TOPMARK, scrap: SCRAP }; } save.parts[id] = had + 1; persist(); return { id, mark: had + 1, fresh: !had }; }
+// You found a part: new, better by `n` Marks, or scrap when it is already as good as this battle can make it. Without a threat that is Mark 3.
+export function gain(id, top = 3, n = 1) { save.parts ||= {}; const had = save.parts[id] || 0; if (had >= top) { save.credits += SCRAP; persist(); return { id, mark: had, scrap: SCRAP }; } const mark = (save.parts[id] = Math.min(top, had + n)); persist(); return { id, mark, had, fresh: !had }; }
 // Which part a battle gives. Things you do not have yet come first, rare ones mostly come out of the biggest ships, and what you shot down matters: `down` = names of what you destroyed.
-export function findPart(rare = .08, down = []) { const l = Object.keys(PARTS), at = [...down].map((x) => KIN[x] || x.toLowerCase()), w = l.map((k) => { const P = PARTS[k], m = save.parts?.[k] || 0; return (P.rare ? rare * 3 : 1) * [2.4, 1, .7, .12][m] * (at.some((x) => P.from.toLowerCase().includes(x)) ? 6 : 1); }); let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while ((r -= w[i]) > 0 && i < l.length - 1) i++; return l[i]; }
+export function findPart(rare = .08, down = [], pass = (P) => !P.proto) { const l = Object.keys(PARTS).filter((k) => pass(PARTS[k], save.parts?.[k] || 0, k)), at = [...down].map((x) => KIN[x] || x.toLowerCase()), w = l.map((k) => { const P = PARTS[k], m = save.parts?.[k] || 0; return (P.rare ? rare * 3 : 1) * ([2.4, 1, .7, .12][m] ?? .12) * (at.some((x) => P.from.toLowerCase().includes(x)) ? 6 : 1); }); let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while ((r -= w[i]) > 0 && i < l.length - 1) i++; return l[i]; }
 const KIN = { Station: 'the snuffer', Locust: 'the clans', Raider: 'raider', Marigold: 'a freighter', 'Fuel depot': 'a freighter' };
 function wearParts(M, ship) {
   const F = fitted(ship); for (const id of Object.values(F)) { if (!id) continue; const P = PARTS[id], mk = save.parts[id], k = power(mk); for (const [key, v] of Object.entries(P.up)) { if (key === 'rail') { M.rail += 1; M.load *= 1 - .12 * (mk - 1); } else if (key === 'nova' || key === 'react') { M[key] = 1; if (key === 'nova') M.regen *= 1 + .15 * (mk - 1); } else if (key === 'medic') M.medic += v * k; else if (key === 'skill' || key === 'sload') M[key] *= 1 - v * k; else M[key] = (M[key] ?? 1) * (1 + v * k); } for (const [key, v] of Object.entries(P.down)) M[key] = (M[key] ?? 1) * (key === 'hot' ? 1 + v : 1 - v); } return M;

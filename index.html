@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Red Nova</title>
 <meta name="description" content="A starfighter game. Fly with the Lantern Fleet, take giant warships apart piece by piece, and build your ship from what is left of them.">
-<meta name="theme-color" content="#070b16">
+<meta name="theme-color" content="#04111a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -61,12 +61,12 @@
 
 <section id="map" class="screen dim2" hidden aria-labelledby="mapT">
   <h2 id="mapT">Missions</h2>
-  <ol id="list"></ol>
+  <div id="chart"><svg id="lane" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><ol id="list"></ol></div>
   <div class="acts corner"><button class="txt back">Back</button></div>
 </section>
 
 <section id="brief" class="screen" hidden aria-labelledby="briefT">
-  <div class="card"><small id="briefW"></small><h2 id="briefT"></h2><p id="briefP"></p><p id="briefG"></p><div class="lvl" id="briefLv"><p></p></div><p id="briefL"></p></div>
+  <div class="card"><small id="briefW"></small><h2 id="briefT"></h2><p id="briefP"></p><p id="briefG"></p><div class="seg th" id="threat" role="group" aria-label="Threat level" hidden></div><div class="lvl" id="briefLv"><p></p></div><p id="briefL"></p></div>
   <div class="acts"><button id="launch" class="big">Launch</button><div class="row"><button id="briefHangar" class="txt">Ship and weapons</button><button class="txt back">Back</button></div></div>
 </section>
 
@@ -92,6 +92,7 @@
   <h2 id="runT">Seven Jumps</h2><p id="runP"></p>
   <ol id="track" aria-label="Jumps in this run"></ol>
   <ol id="routes"></ol>
+  <div class="seg th" id="runTh" role="group" aria-label="Threat level" hidden></div>
   <div class="lvl" id="runLv"></div>
   <div id="kit"></div>
   <div class="acts corner"><button id="runGo" class="big">Start the run</button><div class="row"><button id="runHangar" class="txt">Ship and weapons</button><button id="runQuit" class="txt">Give up this run</button><button class="txt back">Back</button></div></div>

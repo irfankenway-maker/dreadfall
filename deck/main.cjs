@@ -7,7 +7,7 @@ const windowed = process.argv.includes('--windowed') || process.env.REDNOVA_WIND
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(() => {
   protocol.handle('app', (req) => { const p = path.normalize(path.join(root, decodeURIComponent(new URL(req.url).pathname))); if (p !== root && !p.startsWith(root + path.sep)) return new Response('', { status: 403 }); return net.fetch(pathToFileURL(p === root || p === root + path.sep ? path.join(root, 'index.html') : p).toString()); });
-  const w = new BrowserWindow({ width: 1280, height: 800, fullscreen: !windowed, useContentSize: true, backgroundColor: '#070b16', autoHideMenuBar: true, icon: path.join(root, 'icon-512.png'), title: 'Red Nova', webPreferences: { backgroundThrottling: false, contextIsolation: true, sandbox: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.cjs'), zoomFactor: 1.5 } });
+  const w = new BrowserWindow({ width: 1280, height: 800, fullscreen: !windowed, useContentSize: true, backgroundColor: '#04111a', autoHideMenuBar: true, icon: path.join(root, 'icon-512.png'), title: 'Red Nova', webPreferences: { backgroundThrottling: false, contextIsolation: true, sandbox: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.cjs'), zoomFactor: 1.5 } });
   w.removeMenu();
   // The game is laid out for a phone. Zoom keeps text and buttons readable on the Deck's screen and on a TV, at full sharpness.
   const fit = () => { const [x, y] = w.getContentSize(), z = Math.max(.75, Math.min(x / 848, y / 477)); w.webContents.setZoomFactor(z); };

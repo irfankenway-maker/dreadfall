@@ -3,7 +3,8 @@
 A starfighter game for phones, computers and the Steam Deck. Fly with the Lantern Fleet, take giant warships apart piece by piece, and build your ship from what is left of them.
 
 - Ten story missions, and Seven Jumps, a run of random battles in random space
-- Eight ships, five laser types, eleven special weapons, thirty ship parts
+- Eight ships, five laser types, eleven special weapons, thirty-six ship parts
+- Five threat levels for every mission you have won, each harder and with better parts
 - Lasers, explosions and engines light up everything around them
 
 ## Work on it
