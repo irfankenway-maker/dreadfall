@@ -8,7 +8,7 @@ const oct = (z, w, h, y = 0, x = 0, k = .5) => ({ z, p: [[x - w * k, y + h], [x 
 const stripes = (b, z, w, y0, y1, n, d = 3) => { for (let i = 0; i < n; i++) { const x = (i + .5) / n * 2 * w - w; b.box(x, (y0 + y1) / 2, z, w / n * 1.98, y1 - y0, d, i % 2 ? OC : SO); } };
 
 // The drums of each machine: where their axles are, how big and how wide. The ground is R below the axle.
-export const ROLLS = { mangle: { R: 64, W: 104, at: [-168, 168], up: 64 }, press: { R: 112, W: 205, at: [-420, 0, 420], up: 112 } };
+export const ROLLS = { mangle: { R: 64, W: 104, at: [-168, 168], up: 64, fire: [104, 27, 14, 10, [-66, -40, -14, 14, 40, 66]] }, press: { R: 112, W: 205, at: [-420, 0, 420], up: 112, fire: [202, 90, 30, 22, [-290, -225, -160, -95, -32, 32, 95, 160, 225, 290]] } };
 export const ROLLERS = {
   // 460 long. Drums in front and behind, a boiler house slung between them, a wheelhouse that leans out over the front drum.
   mangle(b, k) {
@@ -17,7 +17,7 @@ export const ROLLERS = {
     }
     b.block(trap(-92, 104, 44, 96, -36), trap(92, 104, 44, 96, -36), F3).block(trap(-74, 84, 86, 100, 44), trap(80, 84, 86, 100, 44), F2).block(trap(-40, 58, 112, 76, 86), trap(66, 58, 112, 76, 86), F1);
     b.block(rect(-250, 96, 62, 74), rect(-92, 104, 50, 66), F2).block(rect(92, 104, 50, 66), rect(246, 92, 62, 74), F2);   // roofs over the drums
-    b.block(trap(-262, 40, 118, 52, 74), trap(-186, 46, 128, 58, 74), F1).block(trap(-270, 44, 128, 44, 118), trap(-180, 50, 138, 50, 128), F3).box(0, 143, -214, 30, 12, 40, F2, true).box(0, 100, -266, 82, 5, 8, OC);   // the wheelhouse
+    b.block(trap(-262, 40, 118, 52, 74), trap(-186, 46, 128, 58, 74), F1).block(trap(-270, 44, 128, 44, 118), trap(-180, 50, 138, 50, 128), F3).box(0, 143, -214, 30, 12, 40, F2, true).box(0, 86, -262, 90, 5, 10, OC).box(0, 111, -268, 92, 3, 12, F1);   // the wheelhouse
     b.block(trap(150, 62, 104, 74, 74), trap(236, 56, 98, 70, 74), F1); stripes(b, -252, 94, 54, 64, 14, 5); stripes(b, 248, 92, 54, 64, 14, 5);
     for (const s of [1, -1]) { b.block(rect(-120, 5, 66, 74, s * 88), rect(160, 5, 66, 74, s * 88), BR, false); drumY(b, 15, 86, 178, F3, true, 12); b.box(s * 46, 120, 18, 12, 60, 12, F3); }
     // chimneys, with a collar and a rim

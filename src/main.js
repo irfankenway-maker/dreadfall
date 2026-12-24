@@ -355,7 +355,7 @@ game.onEvent = (k, d, now) => {
   if (k === 'hit') say(now === 'shield down' ? 'Shield down' : 'Hit', '', .8);
   if (k === 'miss') say('Missed', '', .8);
   if (k === 'order') paintOrder(d);
-  if (k === 'kill') { downed.add(d.name.replace('Elite ', '')); if (d.big) banner(`+${num(d.pts)}`, `${d.name} destroyed`, 'core'); else say(`${d.name} destroyed +${num(d.pts)}${d.how ? `, ${d.how.toLowerCase()}` : ''}${d.combo > 1 ? ` (x${d.combo})` : ''}`, 'kill', 1.4); }
+  if (k === 'kill') { downed.add(d.name.replace('Elite ', '')); if (d.big) banner(`+${num(d.pts)}`, `${d.name} ${d.fate || 'destroyed'}`, 'core'); else say(`${d.name} destroyed +${num(d.pts)}${d.how ? `, ${d.how.toLowerCase()}` : ''}${d.combo > 1 ? ` (x${d.combo})` : ''}`, 'kill', 1.4); }
   if (k === 'act') { const G = greatBy(gb.id); if (game.mission.win) radio.push(game.mission.win, true); banner('Checkpoint', `Act ${d} of ${G.acts.length} won`, 'core'); audio.play('star'); }
   if (k === 'end') audio.music(d === 'win' ? 'win' : 'lose', false);
 };
