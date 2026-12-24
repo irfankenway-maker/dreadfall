@@ -1,7 +1,7 @@
 // Sound effects are synthesised. The orchestra is a set of short Opus files made by tools/music.py.
 import { far, near } from './battlebed.js';
 import { draw, voiceOf, foeVoice, SHIP_VOICES, FOE_VOICES } from './pew.js';
-let ac, master, sfx, mus, dip, bed = null, noise, twang, hall, eng = null, want = null; const bufs = new Map();
+let ac, master, under_, sfx, mus, dip, bed = null, noise, twang, hall, eng = null, want = null; const bufs = new Map();
 export const prefs = { sound: true, music: true, fx: 1, song: 1 };
 export let track = null;
 const now = () => ac.currentTime;
@@ -11,7 +11,7 @@ export function startAudio() {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   ac = new AC();
   // The battle has a compressor of its own, so that small sounds stay audible under big ones. The music steps back a little for the loudest blasts, and a limiter at the end keeps it all clean.
-  master = ac.createDynamicsCompressor(); Object.entries({ threshold: -4, knee: 3, ratio: 20, attack: .002, release: .12 }).forEach(([k, v]) => { master[k].value = v; }); const end = ac.createGain(); end.gain.value = .86; master.connect(end).connect(ac.destination); const sum = ac.createGain(); sum.gain.value = 1.25; sum.connect(master);
+  master = ac.createDynamicsCompressor(); Object.entries({ threshold: -4, knee: 3, ratio: 20, attack: .002, release: .12 }).forEach(([k, v]) => { master[k].value = v; }); const end = ac.createGain(); end.gain.value = .86; master.connect(end).connect(ac.destination); const sum = ac.createGain(); sum.gain.value = 1.25; under_ = ac.createBiquadFilter(); under_.type = 'lowpass'; under_.frequency.value = 21000; under_.Q.value = .6; sum.connect(under_).connect(master);
   const glue = ac.createDynamicsCompressor(); Object.entries({ threshold: -15, knee: 10, ratio: 2.2, attack: .008, release: .2 }).forEach(([k, v]) => { glue[k].value = v; }); sfx = ac.createGain(); mus = ac.createGain(); dip = ac.createGain(); voice(sfx, glue); glue.connect(sum); mus.connect(dip).connect(sum); applyPrefs();
   noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   // Lasers ring through a short metal echo, explosions through a long dark one.
@@ -32,6 +32,8 @@ const MUS = .5, SFX = 1.3;
 export function applyPrefs() { if (ac) { sfx.gain.value = prefs.sound ? SFX * prefs.fx : 0; mus.gain.value = prefs.music ? MUS * prefs.song : 0; } }
 let held = false;
 export function suspend() { held = true; ac?.suspend(); track?.el?.pause(); }
+// Under water: everything above a few hundred hertz goes away. 0 = dry, 1 = deep down.
+export function muffle(k) { if (!under_) return; under_.frequency.cancelScheduledValues(ac.currentTime); under_.frequency.setTargetAtTime(21000 * (420 / 21000) ** k, ac.currentTime, k ? .12 : .3); }
 export function resume() { held = false; ac?.resume(); track?.el?.play().catch(() => {}); }
 export function engine(on, boost, load, speed) { if (!eng) return; const t = now(); eng.g.gain.setTargetAtTime(on ? .17 + boost * .2 : 0, t, .15); eng.f.frequency.setTargetAtTime(170 + speed * 1.1 + boost * 560 + load * 150, t, .2); eng.o.frequency.setTargetAtTime(48 + speed * .14 + boost * 26, t, .2); eng.w.frequency.setTargetAtTime(500 + speed * 2.4 + boost * 400, t, .25); }
 

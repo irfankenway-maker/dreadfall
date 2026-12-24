@@ -14,7 +14,7 @@ const LONG = 800, FROM = 6400, TO = -7200;
 export class Under {
   // o: { seed, rooms: [[middle, half length, wider, deeper, higher]], keels: how many hang from the roof, clear: [[z, half length]] = no keels here, falls: [[z, x, size]] = blocks that come down as you pass }
   constructor(scene, q = 1, z0 = 0, o = {}) {
-    this.g = new THREE.Group(); scene.add(this.g); this.q = q; this.o = o; this.from = FROM; this.to = TO; this.rooms = o.rooms || []; this.T = { value: 0 }; this.close = 1e6; this.Zc = { value: 1e6 }; this.mats = []; const r = rng((o.seed || 7) * 13 + 1); this.p = [r() * TAU, r() * TAU, r() * TAU]; this.sd = (o.seed || 7) * 3.7;
+    this.g = new THREE.Group(); scene.add(this.g); this.q = q; this.o = o; this.from = FROM; this.to = TO; this.rooms = o.rooms || []; this.T = { value: 0 }; this.close = 1e6; this.Zc = { value: 1e6 }; this.mats = []; const r = rng((o.seed || 7) * 13 + 1); this.p = [r() * TAU, r() * TAU, r() * TAU]; this.sd = (o.seed || 7) * 3.7; this.walls = [];
     this.U = { sunW: { value: V(.1, .95, -.3).normalize() }, sunK: { value: C('#8fe8e0') }, inner: { value: C('#1f8f9a') } }; this.rock(); this.gm = glass(this.U, { flat: true }); this.mats.push(this.gm); this.hang(r); this.weed(r); this.shafts(r); this.fish(); this.specks();
   }
   sun() {}
@@ -62,14 +62,21 @@ export class Under {
   at(z, s = 0, y = 0) { return V(this.cx(z) + s * this.w(z), y, z); }
   h(x, z) { return this.bed(x, z); }
   gap(x, y, z, n) {
+    for (const w of this.walls) if (!w.open && Math.abs(z - w.z) < 300) { const g = Math.abs(z - w.z) - 72; if (g < 160) { const l = this.flat(x, y, z, n), side = Math.sign(z - w.z) || 1; if (g < l) { n?.set(0, 0, side); return g; } return l; } }
+    return this.flat(x, y, z, n);
+  }
+  flat(x, y, z, n) {
     const e = 5, f = this.bed(x, z), fx = (this.bed(x + e, z) - f) / e, fz = (this.bed(x, z + e) - f) / e, L = Math.sqrt(1 + fx * fx + fz * fz); let m = (y - f) / L; n?.set(-fx / L, 1 / L, -fz / L); const R = this.roof(x, z), g = (R - y) * .93; if (g < m) { m = g; n?.set(0, -1, 0); } for (const k of this.keels) { const dx = x - k.x, dz = z - k.z; if (Math.abs(dx) > 260 || Math.abs(dz) > 260) continue; const t = (k.up ? y - k.y : k.y - k.drop - y) / k.len, d = Math.hypot(dx, dz) || 1; if (t < -.05 || t > 1.4) continue; const w = t > 1 ? Math.hypot(d, (t - 1) * k.len) : d - k.r * Math.max(.05, 1 - Math.max(0, t)) ** .62 * 1.12; if (w < m) { m = w; n?.set(dx / d, t > 1 ? (k.up ? 1 : -1) * .6 : 0, dz / d).normalize(); } } return m;
   }
+  // The same battle again: every block back on the roof, every wall whole.
+  renew() { this.keep = null; this.close = 1e6; for (const k of this.keels) if (k.fall) { Object.assign(k, { drop: 0, v: 0, go: false, rest: false, tilt: 0 }); this.setK(k); k.m.instanceMatrix.needsUpdate = true; } for (const w of this.walls) { w.m.removeFromParent(); w.m.geometry.dispose(); w.m.dispose(); } this.walls = []; }
   // Fighters come from round the next bend.
   entry(g, out) { let best = -1e9; const [z0, z1] = this.keep || [TO + 500, FROM - 300]; for (let k = 0; k < 24; k++) { const z = clamp(g.p.pos.z + (Math.random() < .5 ? -1 : 1) * rnd(600, 1300), z0, z1); c.copy(this.at(z, sym(.4), sym(70))); const s = Math.min(.5, g.hidden(c)) * 900 + Math.min(1000, Math.abs(z - g.p.pos.z)) * .5 + rnd(120) - (z > this.close ? 1e4 : 0); if (s > best) { best = s; out.copy(c); } } return out.z > g.p.pos.z ? 'behind' : 'ahead'; }
   // Everything that is not the land itself: lights near you, fighters kept inside the hall, blocks that come down.
   life(dt, g) {
     const p = g.p, z = p.pos.z; for (const d of [-900, -480, -120, 260]) { const y = z + d; if (y < TO || y > FROM) continue; g.lamp?.(this.cx(y), 60, y, 420, PALE, .2); g.lamp?.(this.cx(y) + Math.sin(y * .01) * 120, -150, y, 260, Math.sin(y * .004) > 0 ? TEAL : AMB, .3); } if (this.keep) for (const d of g.foes) if (!d.part && !d.T.still) d.pos.z = clamp(d.pos.z, this.keep[0] - 60, this.keep[1] + 60);
     for (const k of this.keels) { if (!k.fall || k.rest || g.mode !== 'play') continue; const D = z - k.z; if (!k.go && D < 760 && D > 0) { k.go = true; k.t = .35 + Math.random() * .3; a.set(k.x, k.y, k.z); g.fx.light(a, 260, PALE, 3, .5); play('icebreak', clamp(1 - D / 1200, .2, .8)); } if (k.go) { if ((k.t -= dt) > 0) { k.tilt = sym(.03); this.setK(k); k.m.instanceMatrix.needsUpdate = true; if (Math.random() < dt * 40) g.fx.spark(a.set(k.x + sym(k.r), k.y - 10, k.z + sym(k.r)), 3, PALE, 60, .6); continue; } k.v = Math.min(150, k.v + 150 * dt); k.drop += k.v * dt; k.tilt = (k.tilt || 0) + dt * .06; if (k.y - k.drop - k.len < k.low - k.len * .45) { k.rest = true; g.shake = Math.max(g.shake, clamp(.7 - Math.abs(D) / 1500, 0, .6)); play('boom', clamp(1 - Math.abs(D) / 1500, .1, .8)); for (let i = 0; i < 14; i++) g.fx.p(k.x + sym(k.r * 1.6), k.low + 6, k.z + sym(k.r * 1.6), sym(30), rnd(10, 46), sym(30), rnd(1.4, 3), 14, 50, .3, .42, .44, .4, 0); } this.setK(k); k.m.instanceMatrix.needsUpdate = true; if (Math.random() < dt * 30) g.fx.p(k.x + sym(k.r), k.y - k.drop - rnd(k.len), k.z + sym(k.r), sym(6), rnd(10, 30), sym(6), rnd(.8, 1.6), 4, 14, .6, .9, .95, .3, 0); } }
+    for (const w of this.walls) w.step(dt);
     // bubbles off your wings
     if (g.mode === 'play' && !g.dead && Math.random() < dt * 34 * (this.q ? 1 : .5)) { a.copy(p.pos).addScaledVector(p.rt, sym(9)).addScaledVector(p.fwd, -9); g.fx.p(a.x, a.y, a.z, sym(5), rnd(8, 22), sym(5), rnd(.9, 1.8), 1.1, 2.8, .5, .95, 1, .5, 0); }
   }
@@ -79,11 +86,19 @@ export class Under {
   dispose() { this.g.removeFromParent(); this.g.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); for (const m of this.mats) m.dispose(); }
 }
 
-// The roof comes down behind you.
-export const CAVE = {
-  cavein(dt, G) {
-    const L = this.land, p = this.p; if (!L?.keels || this.dead || this.result) return; if (L.close > 1e5) L.close = p.pos.z + 620; const D = L.close - p.pos.z, v = clamp(236 + this.level * 6 + (D - 360) * .34, 110, 420) * Math.min(1, (G.up_ = (G.up_ || 0) + dt / 2.5)); L.close -= v * dt; G.lead = clamp(D / 640, 0, 1); const near = clamp(1 - D / 680, 0, 1); this.shake = Math.max(this.shake, near * .34); if ((G.rumble = (G.rumble || 0) - dt) <= 0) { G.rumble = .55; play(Math.random() < .5 ? 'icebreak' : 'boom', .16 + near * .5); }
-    const k = this.quality ? 1 : .5; for (let i = 0; i < 3; i++) if (Math.random() < dt * 34 * k && D < 1500) { const z = L.close - rnd(-80, 160), x = L.cx(z) + sym(L.w(z)); this.fx.p(x, rnd(-120, 150), z, sym(30), -rnd(10, 90), -rnd(40, 200), rnd(.8, 1.6), 22, 80, .55, .85, .9, .34, 0); if (!i) this.fx.spark(a.set(x, 140, z), 4, PALE, 150, .8); } this.lamp?.(L.cx(L.close), 60, L.close - 60, 620, PALE, 1.5);
-    if (D < 30 && this.t > (G.bitT || 0)) { G.bitT = this.t + 1.5; L.close += 470; this.hurt(38, false, a.copy(p.pos).setZ(p.pos.z + 40)); p.speed = Math.max(p.speed, 285); p.vel.z -= 130; this.boost = Math.max(this.boost, .5); play('scrape'); this.onEvent('note', 'The ice caught you. Faster!'); } if (D < 230 && !G.tight) { G.tight = true; this.call('getout_ice'); } else if (D > 430) G.tight = false;
-  },
-};
+// A curtain of ice from wall to wall and from the roof to the bottom. Three knots of old light hold it together; without them it comes apart.
+const pipe = () => { const g = new THREE.CylinderGeometry(1, 1, 1, 7, 2, false).toNonIndexed(), p = g.attributes.position, K = [], c0 = C('#1f7f92'), c1 = C('#8fd0dc'), k = C('#fff'); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = p.getY(i), an = Math.atan2(z, x), w = 1 + .16 * Math.sin(an * 3 + 1) + (Math.abs(y) < .1 ? .1 * Math.sin(an * 2 + 2) : 0); p.setXYZ(i, x * w, y, z * w); } for (let i = 0; i < p.count; i += 3) { k.copy(c0).lerp(c1, .5 + .5 * Math.sin(i * 1.7)); for (let j = 0; j < 3; j++) K.push(k.r, k.g, k.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.computeVertexNormals(); return g; };
+export class Curtain {
+  constructor(U, z) {
+    this.U = U; this.z = z; this.t = 0; this.l = []; const r = rng(Math.abs(z | 0) + 7), n = [15, 22, 30][U.q], W = U.w(z) + 120, x0 = U.cx(z); for (const row of [0, 1]) for (let i = 0; i < n; i++) { const x = x0 - W + (i + .5 + row * .5) / n * 2 * W, Z = z + (row ? 15 : -11) + (r() - .5) * 18, low = U.bed(x, Z) - 26, top = U.roof(x, Z) + 26, H = top - low; if (H < 40) continue; const R = W / n * (1.15 + r() * .4), yaw = r() * TAU, cut = [0, .3 + r() * .1, .64 + r() * .1, 1]; for (let k = 0; k < 3; k++) this.l.push({ x, z: Z, y: low + H * (cut[k] + cut[k + 1]) / 2, h: H * (cut[k + 1] - cut[k]) * 1.02, R, yaw, rx: 0, rz: 0, v: V(), wx: 0, wz: 0 }); }
+    const m = (this.m = new THREE.InstancedMesh(pipe(), U.gm, this.l.length)); m.frustumCulled = false; this.l.forEach((p, i) => this.set(p, i, 1)); U.g.add(m); U.walls.push(this);
+  }
+  set(p, i, k) { this.m.setMatrixAt(i, M.compose(a.set(p.x, p.y, p.z), q.setFromEuler(E.set(p.rx, p.yaw, p.rz)), S.set(p.R * k, p.h * k, p.R * k))); }
+  // Where a knot sits: s across the hall, y up and down, on the side you come from.
+  at(s, y) { const U = this.U; return V(U.cx(this.z) + s * U.w(this.z), y, this.z + 76); }
+  burst(g) {
+    if (this.open) return; this.open = true; const x0 = this.U.cx(this.z); for (const p of this.l) { const d = (p.x - x0) / 300; p.v.set(d * rnd(30, 120) + sym(30), rnd(-20, 70) + p.y * .2, -rnd(60, 260) * (1.1 - Math.min(1, Math.abs(d) * .6))); p.wx = sym(2.6); p.wz = sym(2.2); }
+    play('icebreak', 1); play('boom2', .9); play('crack', 1); g.shake = Math.max(g.shake, .7); g.slowT = .5; g.slow = .35; c.set(x0, 0, this.z); g.fx.light(c, 900, PALE, 6, 1); g.fx.wave(c, 520, PALE, 1.1); const n = g.quality ? 60 : 26; for (let i = 0; i < n; i++) g.fx.p(x0 + sym(260), sym(150), this.z + sym(30), sym(70), sym(60) + 10, -rnd(20, 220), rnd(1.4, 3.4), 10, 46, .5, .86, .92, .34, 0); for (let i = 0; i < 6; i++) g.fx.spark(a.set(x0 + sym(220), sym(130), this.z), 12, PALE, 240, 1.4, .4);
+  }
+  step(dt) { if (!this.open || this.gone) return; this.t += dt; const e = Math.exp(-dt * .55), k = clamp((5 - this.t) / 1.6, 0, 1); this.l.forEach((p, i) => { p.v.multiplyScalar(e); p.v.y -= dt * 9; p.x += p.v.x * dt; p.y += p.v.y * dt; p.z += p.v.z * dt; p.rx += p.wx * dt; p.rz += p.wz * dt; p.wx *= e; p.wz *= e; this.set(p, i, k); }); this.m.instanceMatrix.needsUpdate = true; if (this.t > 5) { this.gone = true; this.m.visible = false; } }
+}

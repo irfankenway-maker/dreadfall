@@ -908,13 +908,30 @@ J: It is eating the lamps! It is eating the LAMPS!
 R: Full speed, Spark. Do not count the walls.
 I: Not the good beams! Those were level!
 B: Everything behind you is now much smaller. Keep going.`,
-  getout_ice: `
-O: The roof is right behind you. Faster!
-TB: It is coming down! It sounds like all the plates in the world!
-J: Ice! Ice ice ice ice!
-R: Full speed, Spark. Follow the lamps.
-W: Do not stop to look at it. I would, too. Do not.
-B: Everything behind you is now a very cold drink. Keep going.`,
+  killknot: `
+TB: Crack! One less. The whole wall is humming.
+O: Knot broken. Keep going.
+J: It popped! It popped like a lamp!
+R: Good. The next one.
+W: That light has been stuck in there longer than my town has been a town.`,
+  killleech: `
+TB: She got some of it back! I heard it!
+W: One tin less. That is what you get for drinking on the ice.
+V: That was a full tin! FULL!
+J: Spit it OUT!
+O: Leech down. Next one, Spark.
+B: It leaks. Good. It should.`,
+  town_70: `
+W: They are hitting the boats! The ones we LIVE in!
+O: Skerry is taking hits. Get the bombers off the town.
+W: That was the bakery. There goes breakfast.`,
+  town_40: `
+W: Two houses burning! We are throwing snow on it!
+O: The town cannot take much more. Bombers first, Spark!
+TB: The bell fell off. It landed on the right note, though.`,
+  town_20: `
+W: One more like that and there is no Skerry!
+O: Everyone, on the bombers, now!`,
   getout_press: `
 O: It is going in. Everyone off the ice, get clear!
 W: Boats away! Boats away! Leave the pots!

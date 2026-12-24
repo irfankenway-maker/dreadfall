@@ -8,7 +8,7 @@ import { buzz } from './input.js';
 import { FIRE_Y, course } from './land.js';
 
 const a = V(), b = V(), c = V(), n = V(), w = V(), LANCE = HDR(5, .7, .25), THIN = HDR(2.2, .35, .15), CABLE = HDR(.5, 2.6, .7), FIRE = HDR(2.6, 1, .3), SPARK = HDR(3, 1.8, .7), SUN = 900, EU = new THREE.Euler();
-const count = (l, f) => { let k = 0; for (const x of l) if (f(x)) k++; return k; };
+const ICE = new Set(['sink', 'guide', 'song', 'dive', 'walls']), count = (l, f) => { let k = 0; for (const x of l) if (f(x)) k++; return k; };
 
 export const SETPIECES = {
   // ---------------------------------------------------------------- setting the scene
@@ -95,7 +95,7 @@ export const SETPIECES = {
   stepGreat(dt, G) {
     if (G.goal === 'gates') { const ok = this.stepGates(dt); if (G.want) this.feed(G, G.want, G.gap || 9); if (G.left && !this.D.free && !ok && (G.left -= dt) <= 0) { this.finish('late'); return false; } return ok; }
     if (G.goal === 'cable' || G.goal === 'tear') return this.stepTide(dt, G);
-    if (G.goal === 'sink' || G.goal === 'guide' || G.goal === 'song') return this.stepIce(dt, G);
+    if (ICE.has(G.goal)) return this.stepIce(dt, G);
     if (G.goal === 'shot') { if (G.want) this.feed(G, G.want, G.gap || 10); return this.stepShot(dt); }
     if (G.goal === 'parts') { if (G.want) this.feed(G, G.want, 11); return G.list.every((P) => P.dead); }
     if (G.goal === 'tugs') { if (G.want) this.feed(G, G.want, 10); return this.stepTugs(dt); }
@@ -103,7 +103,7 @@ export const SETPIECES = {
   },
   leftGreat(G) {
     if (G.goal === 'cable' || G.goal === 'tear') return this.leftTide(G);
-    if (G.goal === 'sink' || G.goal === 'guide' || G.goal === 'song') return this.leftIce(G);
+    if (ICE.has(G.goal)) return this.leftIce(G);
     if (G.goal === 'shot') return { text: G.text, n: count(G.pins, (P) => P.gone), of: G.of };
     if (G.lead !== undefined) return { text: G.text, n: Math.min(this.ringI, this.rings.length), of: this.rings.length, k: G.lead, ours: true };
     if (G.goal === 'gates') return G.time ? { text: G.text, clock: G.left } : { text: G.text, n: Math.min(this.ringI, this.rings.length), of: this.rings.length };

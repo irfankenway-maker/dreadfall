@@ -123,7 +123,7 @@ export const ARMS = {
         if (o.R && !dead && (o.sm -= dt) <= 0) { o.sm = .03; this.fx.smoke(o.p, 2.2, .7, 0); } if (dead && o.hole) this.openHole(o.p);
       } else if (!dead && o.foe) {
         if (live && segDist(b, o.p, p.pos) < 6.4 * S) { dead = true; this.hurt(o.dmg, false, o.src || b); this.fx.hit(o.p, this.sh > 0 ? ION : o.col, .7); } else if (live && !o.near && o.p.distanceToSquared(p.pos) < 1500) { o.near = 1; play('zip', .7); }
-        if (!dead && this.friend?.hp > 0 && segDist(b, o.p, this.friend.pos) < 26) { dead = true; this.hitFriend(o.dmg); this.fx.hit(o.p, o.col, .8); }
+        if (!dead && this.friend?.hp > 0 && segDist(b, o.p, this.friend.pos) < (this.friend.R || 26)) { dead = true; this.hitFriend(o.dmg); this.fx.hit(o.p, o.col, .8); }
       } else if (dead && o.fin) { this.fx.hit(o.p, o.col, o.fin); if (o.on?.up && o.on.sh) o.on.shieldHit(o.p); }
       if (dead) { B[i] = B[B.length - 1]; B.pop(); }
     }

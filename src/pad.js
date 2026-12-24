@@ -73,7 +73,7 @@ function fly(s, dt) {
   const far = (k) => { let v = 0; for (const b of layout.keys[k]) if (b !== null && free(b)) v = Math.max(v, s.b[b]); return v; }, hit = (k) => layout.keys[k].some((b) => b !== null && free(b) && now[b] && !was[b]), on = (k) => layout.keys[k].some((b) => b !== null && free(b) && now[b]), gas = settings.speed === 'throttle' ? .06 : .25;
   hold('fire', on('fire')); hold('zoom', on('zoom')); const meter = settings.speed !== 'throttle', turbo = on('boost'), up = Math.max(far('up'), lever, meter && turbo ? 1 : 0), down = Math.max(far('brake'), -lever); hold('turbo', turbo && !meter); hold('boost', up > gas); hold('brake', down > gas); input.thr = held.boost ? up : 1; input.brk = held.brake ? down : 1; if (hit('missile')) input.missile = true; if (hit('special')) input.special = true; if (hit('flare')) input.flare = true; if (hit('skill')) input.skill = true;
   if (on('next')) yT += dt; else { if (yT > 0 && yT <= .23) input.next = true; yT = 0; } hold('watch', yT > .23 || on('watch'));
-  for (const k of ORDERS) if (hit(k)) ui.order(k); if (hit('view')) ui.view(); if (hit('pause')) ui.pause();
+  if (now.some((v, i) => i < 16 && v && !was[i]) && !hit('pause')) ui.skip?.(); for (const k of ORDERS) if (hit(k)) ui.order(k); if (hit('view')) ui.view(); if (hit('pause')) ui.pause();
 }
 export function pollPad(dt) {
   const s = read(); if (!s) { if (!dead) { dead = true; stick.x = stick.y = pad.look.x = pad.look.y = 0; for (const k in held) hold(k, false); } return; } dead = false;

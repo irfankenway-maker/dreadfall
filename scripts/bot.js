@@ -21,6 +21,8 @@ window.bot = (skill = 1) => {
   if (g.way) { aim.copy(g.way); const G = g.rings[g.ringI], D = p.pos.distanceTo(g.way); if (G && D > 60) aim.addScaledVector(G.dir, -Math.min(500, D * .5)); if (D < 120 && G) aim.copy(g.way).addScaledVector(G.dir, 160); boost = g.G.time > 0 || g.G.lead !== undefined; brake = false; }
   if (g.inc && skill > .25 && g.near < 700) { aim.copy(p.pos).addScaledVector(p.rt, 400).addScaledVector(p.up, 80); brake = false; }
   if (g.fall && !g.result || g.caps.some((s) => s.dying && !s.dead && s.pos.distanceTo(p.pos) < s.r)) { aim.copy(p.pos).addScaledVector(p.fwd, 400); boost = true; }
+  // Rolling drums are steel: see them coming and climb over.
+  for (const C of g.crawlers || []) if (!C.over && !C.S.far && C.pos.distanceTo(p.pos) < 1300) for (const s of [.6, 1.2, 1.9, 2.6]) if (C.gap(p.pos.x + p.vel.x * s, p.pos.y + p.vel.y * s, p.pos.z + p.vel.z * s, null) < 90) { v.set(Math.cos(C.yaw), 0, -Math.sin(C.yaw)); const k = v.dot(p.pos.clone().sub(C.pos)) < 0 ? -1 : 1; aim.copy(p.pos).addScaledVector(v, 300 * k).addScaledVector(p.fwd, 60); aim.y += 40; brake = false; boost = true; break; }
   v.copy(aim).sub(p.pos).normalize().applyQuaternion(p.q.clone().invert()); const yaw = Math.atan2(v.x, -v.z), pit = Math.atan2(v.y, Math.hypot(v.x, v.z)), c = (x) => Math.max(-1, Math.min(1, x));
   I.x = c(yaw * 2.4 + (bot.ex || 0)); I.y = c(pit * 2.6 + (bot.ey || 0)); I.fire = false; I.boost = boost; I.brake = brake; I.thr = I.brk = 1;
   if (g.inc && g.flareWait <= 0 && g.near < 500 && Math.random() < .03 + .07 * skill) I.flare = true; if (g.locked && Math.random() < .02 + .06 * skill) I.missile = true;
