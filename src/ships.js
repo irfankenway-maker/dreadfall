@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { merge, loft, blade, panel, both, mirror, box, tube, ball, ringOf, colorize } from './geo.js';
 import { lit, glow } from './light.js';
+import { fighters } from './fighters.js';
 
 // ---- paint: three colours, a pattern and a finish, worked out in the shader so changing them costs nothing
 export const PATTERNS = ['Plain', 'Stripe', 'Chevron', 'Splinter', 'Checker', 'Tiger', 'Fade', 'Half and half'];
@@ -48,52 +49,6 @@ function plume(hex, r, x, y, z) {
 
 // ---- the designs. Each returns { body: [geometry], wings?: [{ g, side, open }], gyro?: geometry list, eng: [[x,y,z,r]], guns: [[x,y,z]], tips: [[x,y,z]], fire, eye }
 const D = {
-  // Four wings that open into a cross for the fight and fold flat for speed. The one everybody wants to fly.
-  lodestar() {
-    const b = [loft([{ z: -11.4, y: -.1, w: .3, h: .2 }, { z: -11, y: -.08, w: .52, h: .36 }, { z: -8, y: 0, w: .74, h: .52 }, { z: -3.4, y: .08, w: 1.02, h: .78 }, { z: -.6, y: .1, w: 1.22, h: 1.02 }, { z: 4.6, y: .08, w: 1.36, h: 1.16 }, { z: 6.4, y: .05, w: 1.2, h: 1.02 }], 'main', 8), bubble(-3.6, 1.1, .72, .62, .92), box(0, 1.18, 3.7, 1.1, .5, 3.6, 'second'), ball(0, 1.5, 2.1, .52, 'accent', 1), box(0, 1.52, 1.72, .18, .16, .3, '#cfe8ff'), box(0, 0, 6.6, 1.9, 1.5, .5, '#2b2d34'), box(0, -.98, 0, .7, .3, 6, 'second')];
-    b.push(...both(loft([{ z: -10.9, y: .12, w: .1, h: .16, x: .42 }, { z: -4.2, y: .3, w: .12, h: .22, x: .92 }], 'accent', 4)), ...both(box(1.18, .25, 2.4, .3, .8, 4.6, 'second')));
-    const wing = () => [panel([[1.0, 0, .2], [8.3, 0, 1.9], [8.3, 0, 5.1], [1.0, 0, 5.6]], .13, 'main'), panel([[3.6, .02, .84], [5.0, .02, 1.16], [5.0, .02, 5.34], [3.6, .02, 5.43]], .16, 'accent'), box(6.6, .16, 3.4, 1.8, .12, 1.4, 'second'), box(2.9, .18, 4.3, .5, .2, 1.8, '#55585f')];
-    const up = [...wing()]; engineAt(up, 2.05, .78, 3.4, .84, 7.4, 'second');
-    up.push(tube(8.45, 0, -1.2, 5.6, .3, .34, 'second', 8), tube(8.45, 0, -7.6, -1.2, .1, .14, 'metal', 6), tube(8.45, 0, -8.1, -7.5, .19, .16, '#3b3e46', 6), tube(8.45, 0, -2.6, -2.1, .3, .3, 'accent', 8), tube(8.45, 0, 5.5, 6.4, .16, .1, '#3b3e46', 6));
-    const flip = (l) => l.map((g) => { const m = g.clone(), p = m.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, -p.getY(i)); for (const a of Object.values(m.attributes)) for (let i = 0; i < a.count; i += 3) for (let k = 0; k < a.itemSize; k++) { const u = a.getComponent(i + 1, k); a.setComponent(i + 1, k, a.getComponent(i + 2, k)); a.setComponent(i + 2, k, u); } m.computeVertexNormals(); return m; });
-    const w = [[up, 1], [flip(up), -1], [up.map(mirror), -1], [flip(up).map(mirror), 1]];
-    return { body: b, wings: w.map(([g, s]) => ({ g, open: s * .25, shut: s * .03 })), eng: [[2.05, .78, 7.2, .62], [2.05, -.78, 7.2, .62], [-2.05, .78, 7.2, .62], [-2.05, -.78, 7.2, .62]], onWing: true, guns: [[8.2, 2.1, -8], [-8.2, -2.1, -8], [-8.2, 2.1, -8], [8.2, -2.1, -8]], tips: [[8.3, 2.1, 6], [-8.3, 2.1, 6]], fire: '#ff5a7a', eye: [0, 1.25, -.7] };
-  },
-  // A flat arrowhead that is mostly engine.
-  quill() {
-    const b = [loft([{ z: -6.8, y: -.05, w: .75, h: .12 }, { z: -6, y: 0, w: 1.35, h: .3 }, { z: -2, y: .06, w: 2.35, h: .66 }, { z: 1.6, y: .1, w: 3.2, h: .86 }, { z: 3.4, y: .1, w: 3.1, h: .8 }], 'main', 6, 0, 0), bubble(-1.7, 3.2, 1.0, .92, .72), box(0, .5, 3.4, 1.3, .7, 1.6, 'second')];
-    b.push(...both(panel([[.5, .3, -6.4], [1.15, .24, -6.0], [2.5, .42, -.6], [1.5, .74, -.6]], .07, 'accent')), ...both(panel([[2.0, .1, -2.6], [4.1, 0, 1.0], [4.1, 0, 3.4], [2.0, .1, 3.6]], .24, 'main')), ...both(box(3.3, .28, 2.2, .7, .14, 1.9, 'accent')));
-    const e = []; engineAt(e, 2.25, .1, 4, 1.12, 5.2, 'second'); b.push(...e.flatMap(both));
-    b.push(...both(blade([2.5, .8, 2.5], [2.6, .8, 6.1], [3.5, 3.0, 5.2], [3.6, 3.0, 6.9], .1, 'main', [.9, -.35, 0], .6)), ...both(blade([2.5, -.7, 3], [2.6, -.7, 6.1], [3.4, -2.3, 5.4], [3.5, -2.3, 6.8], .1, 'main', [.9, .35, 0], .6)), ...both(blade([3.05, 2.0, 4.2], [3.12, 2.0, 6.5], [3.5, 3.0, 5.2], [3.6, 3.0, 6.9], .14, 'accent', [.9, -.35, 0], .7)));
-    b.push(...both(tube(4.3, 0, -.6, 2.2, .3, .34, 'second', 8)), ...both(tube(4.3, 0, -3.6, -.6, .1, .12, 'metal', 6)), ...both(tube(4.3, 0, -3.9, -3.5, .17, .15, '#3b3e46', 6)));
-    return { body: b, eng: [[2.25, .1, 6.7, .86], [-2.25, .1, 6.7, .86]], guns: [[4.3, 0, -4], [-4.3, 0, -4]], tips: [[3.6, 3, 6.9], [-3.6, 3, 6.9]], fire: '#ff8a4a', eye: [0, 1.25, .2] };
-  },
-  // The old bomber: cockpit out front, bare machinery down the spine, two long engine booms.
-  anvil() {
-    const b = [loft([{ z: -10.6, y: -.2, w: .75, h: .22 }, { z: -9.8, y: -.12, w: 1.35, h: .5 }, { z: -6.6, y: .05, w: 1.75, h: .95 }, { z: -3.4, y: .05, w: 1.5, h: .95 }], 'main', 6, 0, 0), panel([[-.8, .5, -9.4], [.8, .5, -9.4], [1.1, 1.0, -7], [-1.1, 1.0, -7]], .1, 'accent'), loft([{ z: -7.6, y: .75, w: .7, h: .2 }, { z: -6.4, y: .95, w: 1.0, h: .62 }, { z: -4.6, y: .95, w: .95, h: .6 }, { z: -3.8, y: .8, w: .8, h: .4 }], 'glass', 6, 0, 0), box(0, .1, 2, 1.7, 1.1, 11, '#5a5d66'), box(0, .8, 1.6, 1.0, .5, 8.6, '#7b7e86'), ball(0, 1.45, -2.4, .55, 'accent', 1), tube(-.22, 1.5, -5.0, -2.6, .09, .11, 'metal', 5), tube(.22, 1.5, -5.0, -2.6, .09, .11, 'metal', 5)];
-    for (let i = 0; i < 11; i++) b.push(box((i % 3 - 1) * .5, .98 + (i % 2) * .12, -1 + i * .82, .5 + (i % 4) * .13, .4, .46, ['#8e9199', '#4b4e57', 'second', '#a2805a'][i % 4]), ...(i % 2 ? both(box(.95, .1, -2 + i * .85, .36, .6, .5, ['#6b6e77', '#3e4048'][i % 2])) : []));
-    b.push(panel([[-5.6, 0, 3.2], [5.6, 0, 3.2], [5.6, 0, 6.4], [-5.6, 0, 6.4]], .3, 'second'), box(0, .34, 4.8, 6, .22, 1.4, '#6b6e77'));
-    const pod = [ball(5.9, 0, -1.6, 1.12, 'main', 2), tube(5.9, 0, -1.6, 1.4, 1.2, 1.24, 'accent', 12), tube(5.9, 0, 1.4, 6.6, 1.24, 1.2, 'main', 12), tube(5.9, 0, 6.6, 7.4, 1.0, .9, '#3b3e46', 12), tube(5.9, 0, 7.4, 9.4, 1.14, 1.02, '#6b6e77', 12)];
-    for (const a of [0, 1, 2, 3]) { const c = Math.cos(a * Math.PI / 2 + .78), s = Math.sin(a * Math.PI / 2 + .78); pod.push(bar([5.9 + c * 1.1, s * 1.1, 7], [5.9 + c * 1.25, s * 1.25, 14.2], .15, '#9a9da5'), bar([5.9 + c * 1.25, s * 1.25, 13.8], [5.9, 0, 13.8], .14, '#6b6e77')); }
-    pod.push(at(ringOf(1.32, .13, 0, '#7b7e86', 14), 5.9, 0, 13.9), at(ringOf(1.24, .11, 0, '#3b3e46', 14), 5.9, 0, 10.4), box(5.9, 1.25, 3.2, .5, .3, 3.2, 'second'), box(7.05, 0, 3.2, .3, .5, 3.2, 'second')); b.push(...pod.flatMap(both));
-    b.push(...both(tube(.55, -.3, -12.6, -9.6, .1, .13, 'metal', 6)));
-    return { body: b, eng: [[5.9, 0, 9.5, .95], [-5.9, 0, 9.5, .95]], guns: [[.55, -.3, -12.8], [-.55, -.3, -12.8]], turret: [0, 1.6, -5], tips: [[5.9, 0, 14], [-5.9, 0, 14]], fire: '#ff7a5a', eye: [0, 1.5, -6.6] };
-  },
-  // One tall blade with folding arms. The cockpit is a gyroscope: it stays level while the ship rolls around it.
-  halberd() {
-    const b = [loft([{ z: -2.2, y: 0, w: .5, h: .6 }, { z: -1, y: 0, w: .95, h: 1.4 }, { z: 4.2, y: 0, w: 1.0, h: 1.5 }, { z: 5.4, y: 0, w: .8, h: 1.2 }], 'second', 8), panel([[0, 1, -1.6], [0, 4.4, -.6], [0, 4.4, 2.6], [0, 1, 4.6]], .42, 'main'), panel([[0, -1, -1.8], [0, -9.4, .2], [0, -9.4, 3.1], [0, -1, 4.8]], .36, 'main'), panel([[0, -5.0, -.92], [0, -6.6, -.5], [0, -6.6, 3.62], [0, -5.0, 3.98]], .42, 'accent'), loft([{ z: -2.6, y: -9.7, w: .3, h: .35 }, { z: -1.6, y: -9.7, w: .62, h: .7 }, { z: 3.4, y: -9.7, w: .6, h: .66 }], 'second', 8), tube(0, -9.7, -5.4, -2.4, .12, .16, 'metal', 6), box(.46, -3.2, 1.6, .2, 2.4, 2.4, '#5a5d66'), box(-.46, -3.2, 1.6, .2, 2.4, 2.4, '#5a5d66')];
-    b.push(...both(panel([[.8, 0, .4], [6.4, .3, 1.4], [6.4, .3, 3.6], [.8, 0, 4.2]], .2, 'main')), ...both(tube(6.5, .3, -.4, 4.2, .3, .3, 'second', 8)), ...both(tube(6.5, .3, -4.2, -.4, .1, .14, 'metal', 6)), ...both(panel([[3.6, .16, .96], [4.8, .22, 1.16], [4.8, .22, 3.78], [3.6, .16, 3.9]], .24, 'accent')));
-    const e = []; for (const [x, y] of [[.95, .95], [.95, -.95], [-.95, .95], [-.95, -.95]]) engineAt(e, x, y, 4.4, .62, 3, '#7b7e86'); b.push(...e, at(rot(ringOf(1.5, .22, 0, '#4b4e57', 16), 0, 0, 0), 0, 5.2, .6));
-    const gy = [loft([{ z: -4, y: 0, w: .5, h: .3 }, { z: -3, y: .05, w: 1.0, h: .75 }, { z: 0, y: .08, w: 1.28, h: 1.15 }, { z: 2.6, y: .05, w: 1.0, h: .9 }], 'main', 8), bubble(-3.2, .8, .8, .55, .72), box(0, -.8, 0, .8, .4, 2.6, 'second')];
-    return { body: b, gyro: { g: gy, at: [0, 5.2, .2] }, eng: [[.95, .95, 6.1, .5], [.95, -.95, 6.1, .5], [-.95, .95, 6.1, .5], [-.95, -.95, 6.1, .5]], guns: [[6.5, .3, -4.4], [-6.5, .3, -4.4], [0, -9.7, -5.6]], tips: [[6.5, .3, 4.4], [-6.5, .3, 4.4]], fire: '#ffb04a', eye: [0, 6.4, -1.6], lift: 1.6 };
-  },
-  // Long-range heavy fighter with a gunner looking backwards.
-  heron() {
-    const b = [loft([{ z: -9.8, y: -.2, w: .35, h: .2 }, { z: -8.6, y: -.14, w: .9, h: .42 }, { z: -4, y: .05, w: 1.35, h: .92 }, { z: 3, y: .12, w: 1.4, h: 1.05 }, { z: 9.4, y: .2, w: .62, h: .6 }], 'main', 8), bubble(-5.4, -.6, .9, .72, .8), bubble(.2, 3.2, .8, .62, .95), bubble(7.2, 9.9, .55, .55, .55), box(0, .85, 5.2, .8, .4, 3.6, 'second'), ball(0, 1.15, 4.1, .46, 'accent', 1), tube(-.2, .7, 9.6, 11.6, .1, .08, 'metal', 5), tube(.2, .7, 9.6, 11.6, .1, .08, 'metal', 5)];
-    const e = []; engineAt(e, 2.7, -.1, .6, 1.3, 7.6, 'second'); e.push(box(2.7, 1.2, .4, .9, .3, 3.4, 'accent'), loft([{ z: -4, y: -.1, w: .5, h: .5 }, { z: -3.2, y: -.1, w: .95, h: .95 }], '#1b1c22', 10, 2.7)); b.push(...e.flatMap(both));
-    b.push(...both(panel([[1.2, 0, -1], [11.2, .2, 1.2], [11.2, .2, 3.8], [1.2, 0, 4.4]], .2, 'main')), ...both(panel([[7.2, .1, .42], [8.8, .14, .78], [8.8, .14, 4.0], [7.2, .1, 4.1]], .24, 'accent')), ...both(tube(11.4, .2, -.6, 4.4, .36, .36, 'second', 8)), ...both(tube(11.4, .2, -5.6, -.6, .12, .16, 'metal', 6)), ...both(blade([.6, .6, 7], [.6, .6, 9.6], [2.6, 2.4, 9], [2.6, 2.4, 10.4], .1, 'main', [.6, -.7, 0], .6)));
-    return { body: b, eng: [[2.7, -.1, 4.7, 1.0], [-2.7, -.1, 4.7, 1.0]], guns: [[11.4, .2, -5.8], [-11.4, .2, -5.8]], turret: [0, .8, 11], tips: [[11.4, .2, 4.4], [-11.4, .2, 4.4]], fire: '#ff6a5a', eye: [0, 1.3, -3.4] };
-  },
   // Storm crow: a long-range fighter for three, with a drooping beak, two tail booms, wings that spread like feathers and a glass ball at the back for the gunner.
   stormcrow() {
     const b = [loft([{ z: -11.6, y: -1.25, w: .16, h: .14 }, { z: -10.2, y: -.95, w: .6, h: .5 }, { z: -7.6, y: -.35, w: 1.25, h: 1.05 }, { z: -3.4, y: .1, w: 1.7, h: 1.5 }, { z: 2.4, y: .2, w: 1.6, h: 1.55 }, { z: 6.2, y: .1, w: 1.05, h: 1.0 }], 'main', 10), loft([{ z: -11.8, y: -1.3, w: .17, h: .13 }, { z: -10.4, y: -1.0, w: .6, h: .46 }, { z: -9.2, y: -.72, w: .88, h: .74 }], 'accent', 10),
@@ -106,51 +61,8 @@ const D = {
     for (let i = 0; i < 4; i++) { const z = 1.2 + i * 1.08; w.push(panel([[12.0, 1.04, z], [15.6 - i * .75, -.5 + i * .16, z + .9 + i * .95], [15.4 - i * .75, -.44 + i * .16, z + 1.7 + i * .95], [12.0, 1.04, z + .86]], .16, i % 2 ? 'second' : 'main')); }
     const L = w.map((g) => mirror(g)); return { body: b, wings: [{ g: w, open: .13, shut: -.16 }, { g: L, open: -.13, shut: .16 }], eng: [[4.3, .55, 9.9, .82], [-4.3, .55, 9.9, .82]], guns: [[.85, -1.35, -9.8], [-.85, -1.35, -9.8], [8.6, 3.0, -4.8], [-8.6, 3.0, -4.8]], turret: [0, -.1, 10.6], tips: [[15.2, 1.6, 3], [-15.2, 1.6, 3]], fire: '#ff9a4a', eye: [0, 1.35, -5.6], lift: .6 };
   },
-  // A chrome needle built for racing, carried off to war.
-  mirador() {
-    const b = [loft([{ z: -9.4, y: 0, w: .12, h: .1 }, { z: -7.4, y: 0, w: .55, h: .32 }, { z: -3, y: .05, w: 1.15, h: .7 }, { z: 1, y: .1, w: 1.5, h: .9 }, { z: 5, y: .1, w: .75, h: .55 }, { z: 12.4, y: .1, w: .08, h: .08 }], 'main', 10), bubble(-2.6, 1.4, .72, .68, .72), ball(0, 1.02, 2.1, .44, 'accent', 1), loft([{ z: -9.5, y: 0, w: .13, h: .11 }, { z: -7.4, y: 0, w: .57, h: .34 }, { z: -4.8, y: .03, w: .92, h: .56 }], 'metal', 10)];
-    b.push(...both(loft([{ z: -1.2, y: 0, w: .02, h: .03, x: 4.3 }, { z: 0, y: 0, w: .02, h: .03, x: 4.3 }], 'main', 4)), ...both(panel([[.9, 0, -2.2], [3.7, 0, -.6], [3.7, 0, 1.6], [.9, 0, 3.0]], .24, 'main')), ...both(panel([[2.0, .02, -1.5], [2.7, .02, -1.1], [2.7, .02, 2.1], [2.0, .02, 2.45]], .28, 'accent')));
-    b.push(...both(loft([{ z: -4.4, y: 0, w: .2, h: .2 }, { z: -3.9, y: 0, w: .72, h: .72 }, { z: -2.6, y: 0, w: .9, h: .9 }, { z: 1.6, y: 0, w: .62, h: .62 }, { z: 9.6, y: 0, w: .06, h: .06 }], 'metal', 12, 4.4)), ...both(tube(4.4, 0, -2.7, -2.1, .93, .93, 'accent', 12)));
-    return { body: b, eng: [[4.4, 0, 1.7, .6], [-4.4, 0, 1.7, .6]], guns: [[.8, 0, -7], [-.8, 0, -7]], tips: [[4.4, 0, 9.6], [-4.4, 0, 9.6]], fire: '#6ad8ff', eye: [0, 1.15, -.5] };
-  },
-  // Clan fighter: two bent fangs reaching forward past the cockpit.
-  sickle() {
-    const b = [loft([{ z: -4.6, y: -.1, w: .5, h: .3 }, { z: -3.4, y: 0, w: 1.0, h: .8 }, { z: 0, y: .1, w: 1.3, h: 1.1 }, { z: 4.6, y: .05, w: .85, h: .75 }], 'main', 6), bubble(-3.8, .4, .85, .72, .62), box(0, .9, 2.4, .7, .5, 3.2, 'second')];
-    b.push(...both(panel([[1, .2, -.6], [4.4, 1.5, -1.6], [4.6, 1.5, 2.2], [1, .2, 3.6]], .2, 'main')), ...both(panel([[4.4, 1.5, -1.6], [5.9, -.6, -7.6], [6.0, -.7, -3.4], [4.6, 1.5, 2.2]], .16, 'second')), ...both(panel([[4.55, 1.55, -.6], [5.35, .4, -4.2], [5.5, .3, -2.4], [4.65, 1.5, 1.0]], .24, 'accent')), ...both(blade([.6, -.6, 0], [.6, -.6, 3.4], [2.6, -2.9, 1.8], [2.6, -2.9, 3.8], .12, 'second', [.75, .65, 0], .5)), ...both(tube(4.5, 1.5, -5.4, 1.6, .14, .22, 'metal', 6)));
-    const e = []; engineAt(e, 1.0, .1, 4.2, .72, 3.6, 'second'); b.push(...e.flatMap(both));
-    return { body: b, eng: [[1.0, .1, 6.1, .56], [-1.0, .1, 6.1, .56]], guns: [[4.5, 1.5, -5.6], [-4.5, 1.5, -5.6]], tips: [[6, -.7, -3.4], [-6, -.7, -3.4]], fire: '#58a8ff', eye: [0, 1.15, -1.8] };
-  },
 };
-// ---- the Dominion's fighters all share the ball cockpit with its round spoked window
-const eyeball = (r = 2.1, hex = '#8f959f', w = '#0c0e13') => { const l = [ball(0, 0, 0, r, hex, 2), at(ringOf(r * .56, .17, 0, '#5b616b', 8), 0, 0, -r * .86), colorize(new THREE.CylinderGeometry(r * .54, r * .54, .12, 8).rotateX(Math.PI / 2).translate(0, 0, -r * .9), 'glass')]; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4 + .39; l.push(bar([Math.cos(a) * r * .54, Math.sin(a) * r * .54, -r * .96], [-Math.cos(a) * r * .54, -Math.sin(a) * r * .54, -r * .96], .09, '#5b616b')); } l.push(at(ringOf(r * .18, .09, 0, '#5b616b', 8), 0, 0, -r * .97), box(0, r * .98, .2, .9, .16, 1.2, '#6c727c'), tube(0, 0, r * .8, r * 1.12, r * .5, r * .42, '#3a3e47', 8), ...both(tube(.62, -r * .74, -r * 1.02, -r * .5, .13, .16, '#3a3e47', 6))); return l; };
-const pylon = (x0, x1, r0, r1, hex = '#7d838d') => rot(loft([{ z: x0, w: r0, h: r0 }, { z: x0 + (x1 - x0) * .55, w: r1, h: r1 }, { z: x1, w: r1 * 1.5, h: r1 * 1.5 }], hex, 6), 0, Math.PI / 2, 0);
-const solar = (pts, hub, fr = '#7d838d') => [panel(pts, .1, 'solar'), ...rim(pts, .26, fr), ...(hub ? pts.map((p) => bar(p, hub, .17, fr)) : [])];
 Object.assign(D, {
-  // Two tall six-sided panels and a ball between them. That scream is this one.
-  shrike() {
-    const X = 4.9, hex = [[X, 4.9, -1.9], [X, 4.9, 1.9], [X, 0, 3.7], [X, -4.9, 1.9], [X, -4.9, -1.9], [X, 0, -3.7]], b = [...eyeball(), ...both(pylon(1.8, X, 1.15, .5))]; b.push(...solar(hex, [X, 0, 0]).flatMap(both), ...both(rot(colorize(new THREE.CylinderGeometry(.85, .85, .42, 6), '#6c727c'), 0, 0, Math.PI / 2).translate(X, 0, 0)));
-    return { body: b, eng: [[.62, 0, 2.3, .3], [-.62, 0, 2.3, .3]], guns: [[.62, -1.55, -2.4], [-.62, -1.55, -2.4]], tips: [[X, 4.9, 1.9], [-X, 4.9, 1.9]], fire: '#ff4a3a', eye: [0, .3, -.6] };
-  },
-  // The same ball with four dagger points: panels bent inward and cut to spikes.
-  talon() {
-    const X = 4.7, half = (s) => [[X, 0, -.9], [X - 1.9, s * 4.1, -6.2], [X - 2.05, s * 4.4, 2.3], [X, 0, 3.4]], b = [...eyeball(), ...both(pylon(1.8, X, 1.05, .48))];
-    for (const s of [1, -1]) { const h = half(s); b.push(...[panel(h, .1, 'solar'), ...rim(h, .24, '#7d838d'), bar(h[0], h[2], .15, '#7d838d'), bar([X - 1.0, s * 2.1, -3.6], [X - 1.02, s * 2.2, 2.85], .15, '#7d838d'), tube(X - 1.85, s * 4.0, -7.2, -4.4, .1, .17, '#4a4f59', 6)].flatMap(both)); }
-    b.push(...both(rot(colorize(new THREE.CylinderGeometry(.8, .8, .5, 6), '#6c727c'), 0, 0, Math.PI / 2).translate(X, 0, 1)));
-    return { body: b, eng: [[.62, 0, 2.3, .34], [-.62, 0, 2.3, .34]], guns: [[2.85, 4, -7.3], [-2.85, -4, -7.3], [-2.85, 4, -7.3], [2.85, -4, -7.3]], tips: [[2.6, 4.4, 2.3], [-2.6, 4.4, 2.3], [2.6, -4.4, 2.3], [-2.6, -4.4, 2.3]], fire: '#ff4a3a', eye: [0, .3, -.6] };
-  },
-  // Twin hulls slung between curved panels. Slow, and full of bombs.
-  mauler() {
-    const X = 6.3, b = eyeball(1.75).map((g) => at(g, -2, 0, -.6)); b.push(tube(-2, 0, 0, 4.4, 1.72, 1.5, '#8f959f', 10), loft([{ z: -4.4, w: .7, h: .7 }, { z: -3.4, w: 1.5, h: 1.5 }, { z: 3.4, w: 1.7, h: 1.7 }, { z: 4.6, w: 1.2, h: 1.2 }], '#878d97', 10, 2), box(2, -1.6, -.4, 1.4, .5, 5, '#3a3e47'), box(0, 0, 1, 3, .9, 2.4, '#6c727c'), tube(2, 0, -4.6, -4.3, .5, .56, '#ff5a3a', 8), ...both(pylon(3.2, X, .9, .5)));
-    for (const s of [1, -1]) { const h = [[X, s * .1, -3.2], [X, s * 1.7, -3.2], [X, s * 1.7, 3.2], [X, s * .1, 3.2]], t = [[X, s * 1.7, -3.2], [X - 1.8, s * 4.5, -2.4], [X - 1.8, s * 4.5, 2.4], [X, s * 1.7, 3.2]]; b.push(...[...solar(h), ...solar(t), bar([X, s * 1.7, 0], [X - 1.8, s * 4.5, 0], .16, '#7d838d')].flatMap(both)); }
-    return { body: b, eng: [[-2, 0, 4.6, .55], [2, 0, 4.8, .55]], guns: [[-1.5, -1.4, -2.6], [-2.5, -1.4, -2.6]], tips: [[X - 1.8, 4.5, 2.4], [-X + 1.8, 4.5, 2.4]], fire: '#ff5a3a', eye: [-2, .3, -1] };
-  },
-  // The elite: three bent panels around the ball, shields, and a pilot who has done this before.
-  warden() {
-    const b = eyeball(2.0, '#6f7580');
-    for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + i * Math.PI * 2 / 3, part = [pylon(1.7, 4.4, .95, .5, '#5b616b')]; for (const s of [1, -1]) { const h = [[4.5, 0, -2.4], [3.1, s * 2.9, -5.6], [2.9, s * 3.3, 2.0], [4.5, 0, 3.5]]; part.push(panel(h, .1, 'solar'), ...rim(h, .25, '#5b616b'), bar(h[0], h[2], .14, '#5b616b')); } part.push(tube(4.5, 0, -6.4, -2, .12, .2, '#4a4f59', 6)); b.push(...part.map((g) => rot(g, 0, 0, a))); }
-    const G = [0, 1, 2].map((i) => { const a = Math.PI / 2 + i * Math.PI * 2 / 3; return [Math.cos(a) * 4.5, Math.sin(a) * 4.5, -6.5]; });
-    return { body: b, eng: [[.7, 0, 2.2, .4], [-.7, 0, 2.2, .4], [0, .8, 2.2, .3]], guns: G, tips: G.map(([x, y]) => [x, y, 3.4]), fire: '#a05aff', eye: [0, .3, -.6] };
-  },
   // Clan brawler: a cargo tug with guns welded on.
   brute() {
     const b = [loft([{ z: -6, y: -.2, w: 1.4, h: .9 }, { z: -3.4, y: 0, w: 2.6, h: 1.7 }, { z: 3.6, y: 0, w: 2.8, h: 1.9 }, { z: 6, y: 0, w: 2.0, h: 1.5 }], '#8a5a38', 6), bubble(-5.8, -2.4, 1.3, .9, 1.1), box(0, 1.9, 1.6, 2.4, .8, 4, '#4d4f57'), box(-1.4, 2.3, 2.2, .8, .7, 1.8, '#a8803c'), box(3.4, 0, .4, 1.8, 2.6, 5.4, '#5d6068'), box(-3.3, .3, .8, 1.6, 2, 4.4, '#7a4a30'), panel([[-3.6, .2, -1], [-9, .9, 1.4], [-9, .9, 4], [-3.6, .2, 4.4]], .3, '#6a6d75'), panel([[4.2, .2, -1.6], [7.4, -1.8, 1], [7.4, -1.8, 4.2], [4.2, .2, 4]], .3, '#8a5a38'), tube(-9, .9, -4, 2, .22, .34, '#3b3e46', 6), tube(7.4, -1.8, -4.4, 2, .3, .42, '#3b3e46', 8), tube(3.4, 1.4, -6.4, -1, .2, .3, '#3b3e46', 6)];
@@ -162,11 +74,6 @@ Object.assign(D, {
     const b = [loft([{ z: -3.2, y: 0, w: .3, h: .3 }, { z: -1.8, y: 0, w: .95, h: .75 }, { z: 1.6, y: 0, w: 1.0, h: .7 }, { z: 2.4, y: 0, w: .6, h: .5 }], '#9aa0ab', 6), box(0, .1, -2.9, .9, .22, .3, '#ff4030')];
     for (const s of [1, -1]) b.push(...both(panel([[.8, s * .2, -.6], [3.2, s * 1.5, -4.6], [3.6, s * 1.7, -1.4], [.8, s * .2, 1.6]], .12, '#6c727c')));
     return { body: b, eng: [[0, 0, 2.5, .5]], guns: [[3.1, 1.4, -4.7], [-3.1, -1.4, -4.7]], tips: [[3.6, 1.7, -1.4], [-3.6, 1.7, -1.4]], fire: '#ff4a3a', eye: [0, .5, -1] };
-  },
-  // Three-winged shuttle: two wings down, one tall fin.
-  courier() {
-    const b = [loft([{ z: -13, y: -.8, w: .9, h: .6 }, { z: -9, y: -.3, w: 2.2, h: 1.5 }, { z: -5, y: 0, w: 1.7, h: 1.4 }, { z: -3, y: .2, w: 3.0, h: 2.4 }, { z: 8, y: .2, w: 3.2, h: 2.6 }, { z: 10, y: .2, w: 2.6, h: 2.2 }], '#a9aeb8', 6), loft([{ z: -12.4, y: .1, w: 1.0, h: .35 }, { z: -9.4, y: .7, w: 1.9, h: .8 }], 'glass', 6), panel([[0, 2, -3], [0, 17, 5], [0, 17, 9.6], [0, 2, 9]], .42, '#b9bec8'), ...both(panel([[2.8, 0, -3.4], [10.5, -9, 1.6], [10.5, -9, 6.8], [2.8, 0, 8]], .36, '#b9bec8')), ...both(panel([[2.9, .2, -2.8], [6, -3.6, -.6], [6, -3.6, 7.6], [2.9, .2, 8]], .5, '#8f959f')), box(0, .4, 9.6, 5, 1.6, 1.6, '#4a4f59')];
-    return { body: b, eng: [[1.4, .4, 10.6, 1], [-1.4, .4, 10.6, 1]], guns: [[2.6, 0, -9]], tips: [[0, 17, 9.6], [10.5, -9, 6.8], [-10.5, -9, 6.8]], fire: '#8ab8ff', eye: [0, 1, -10] };
   },
   // Our transports: a shell of armour with cargo hung underneath.
   barge() {
@@ -200,12 +107,9 @@ Object.assign(D, {
     return { body: b, eng: [[2.0, .1, 4.8, .7], [-2.0, .1, 4.8, .7]], guns: [[2.7, 0, -8.6], [-2.7, 0, -8.6]], tips: [[10.4, -.7, 3.4], [-10.4, -.7, 3.4]], fire: '#6ab0ff', eye: [0, 1.3, -3.4] };
   },
 });
-// One of theirs, flown by us: the panels cut down, the ball painted.
-D.turncoat = () => {
-  const X = 4.9, hex = [[X, 3.4, -2.6], [X, 4.6, 1.0], [X, 2.4, 3.6], [X, -2.4, 3.6], [X, -4.6, 1.0], [X, -3.4, -2.6]], b = [...eyeball(2.1, 'main'), ...both(pylon(1.8, X, 1.2, .55, 'second')), ...both(box(1.5, 1.5, .4, .5, .5, 2.6, 'accent')), box(0, 2.05, 1.1, .8, .5, 1.6, 'accent'), ball(0, 2.1, .1, .4, 'second', 1)];
-  b.push(...solar(hex, [X, 0, 0], 'second').flatMap(both), ...both(rot(colorize(new THREE.CylinderGeometry(1.25, 1.25, .5, 6), 'main'), 0, 0, Math.PI / 2).translate(X, 0, 0)), ...both(panel([[X + .14, 3.4, -2.5], [X + .14, 4.5, .9], [X + .14, 3.0, .7], [X + .14, 2.4, -1.8]], .1, 'accent')));
-  return { body: b, eng: [[.62, 0, 2.3, .34], [-.62, 0, 2.3, .34]], guns: [[.62, -1.55, -2.4], [-.62, -1.55, -2.4]], tips: [[X, 4.6, 1], [-X, 4.6, 1]], fire: '#ffb04a', eye: [0, .3, -.6] };
-};
+Object.assign(D, fighters({ rot, bubble, engineAt }));
+// One of theirs, flown by us: painted, and with a second pair of guns bolted on.
+D.turncoat = () => { const d = D.shrike(); d.body.push(...both(tube(4.7, 0, -4.4, 1.6, .2, .3, 'metal', 6)), ...both(box(4.75, 0, 1.4, .8, 1.1, 2.4, 'accent')), box(0, 1.15, 1, .6, .5, 1.8, 'accent')); return { ...d, guns: [[4.7, 0, -4.6], [-4.7, 0, -4.6], [3.6, 2.9, -4.8], [-3.6, 2.9, -4.8]], fire: '#ffb04a' }; };
 
 const cache = {}, enemyMat = {};
 const LOOK = { shrike: {}, talon: { metalness: .4 }, mauler: {}, warden: {}, brute: {}, locust: {}, courier: {}, barge: {} };

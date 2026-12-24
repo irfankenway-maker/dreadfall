@@ -738,7 +738,7 @@ E: Control, is it getting bigger? | C: No. You are getting closer.`,
   // ---------------------------------------------------------------- your ship and how you fly it
   ship_lodestar: `
 B: Good old Lodestar. Four guns and no manners.
-J: The wings opened! I love it when the wings open!
+J: The sails swung out! I love it when the sails swing out!
 E: It has four guns. Why does it have FOUR guns?`,
   ship_quill: `
 J: That Quill turns like it's angry at corners.
@@ -750,7 +750,7 @@ E: I'm hitting it! It doesn't care!
 J: You could park a smaller ship on that ship.`,
   ship_halberd: `
 R: Long nose, long guns. Shoot from further than feels right.
-F: That wing just turned round the cockpit. Is it supposed to do that?`,
+F: The pilot sits NEXT to the ship. Is it supposed to do that?`,
   ship_heron: `
 B: Your repair drone just beeped something rude at mine.
 E: It shoots forwards AND backwards? Who allowed that?
@@ -769,7 +769,7 @@ O: That ship was a queen's. Bring it back without holes, please.`,
 E: Is that one of ours? | F: It's ORANGE. | E: Is it one of our orange ones?
 C: That fighter was reported lost. | E: I found it. It's shooting at me.
 B: Every time you fly past in that thing, my heart stops.
-J: Does it really scream like that on the inside, too?`,
+J: Is it true you sit in the middle of the wing in that thing?`,
   ship_sickle: `
 Q: That's one of mine! Look at it fly! Mind the left wing, it sulks.
 D: Hey! That's a clan ship! Whose side are you on?

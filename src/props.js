@@ -17,8 +17,8 @@ const PROP = {
   relay: () => group(keep('relay', () => merge([tube(0, 0, -26, 26, 3.4, 3.4, G, 8), box(0, 0, 14, 44, 1, 12, K), box(0, 0, 20, 2, 34, 2, K), ...[-1, 1].map((s) => rad(loft([{ z: 0, w: 1, h: 1 }, { z: 4, w: 9, h: 9 }, { z: 7, w: 13, h: 13 }], L, 14), 0, s * 1.2).translate(s * 9, 0, -14)), ball(0, 0, -27, 5, K, 1)])), (g) => { for (const s of [-1, 1]) { const l = glow('#ff4a2a', 20, s * 22, 2, 14, 3); g.add(l); } g.userData.spin = .2; }),
   torp: () => { const g = makeMissile('#6aff8a', 3.4); g.userData = { mat: paintMat({}), flames: [], wings: [], guns: [], tips: [], spin: 0 }; return g; },
 };
-const COAT = { dom: { main: '#a8b4d2', second: '#5c699a', accent: '#ee2f3e' }, clan: { main: '#c07038', second: '#37606e', accent: '#ffb42c', pattern: 'Splinter' }, ours: { main: '#f2eadb', second: '#8c9cc0', accent: '#f87a1e', pattern: 'Stripe' } };
-const WINGMEN = { Moth: ['quill', '#e8e2d4', '#5a88b0', '#f0c040', 'Chevron'], Kettle: ['anvil', '#d8d0bc', '#8f8a80', '#d0542a', 'Half and half'], Vane: ['lodestar', '#cfd4da', '#5c6470', '#4a9a7a', 'Stripe'] };
+const COAT = { dom: { main: '#8f86b8', second: '#46406e', accent: '#ff4a6a' }, clan: { main: '#c07038', second: '#37606e', accent: '#ffb42c', pattern: 'Splinter' }, ours: { main: '#f0e2c2', second: '#3a7480', accent: '#f8922a', pattern: 'Half and half' } };
+const WINGMEN = { Moth: ['quill', '#e8e2d4', '#5a88b0', '#f0c040', 'Chevron'], Kettle: ['anvil', '#d8d0bc', '#8f8a80', '#d0542a', 'Half and half'], Vane: ['lodestar', '#d6dccf', '#4c5a66', '#4ab08a', 'Half and half'] };
 export const makeWingman = (name) => { const [k, main, second, accent, pattern] = WINGMEN[name]; return makeShip(k, { main, second, accent, pattern, finish: 'satin' }); };
 // Anything that can be shot at: fighters come from ships.js, the rest from here.
 export function makeFoe(type, T) { if (PROP[T.look || type]) return PROP[T.look || type](); return makeShip(T.look || type, T.paint ? { main: T.paint[0], second: T.paint[1], accent: T.paint[2], pattern: T.paint[3], finish: T.paint[4] } : COAT[T.of]); }

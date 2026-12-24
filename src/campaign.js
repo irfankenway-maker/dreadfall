@@ -110,7 +110,7 @@ export const MISSIONS = [
     open: [[O, 'Torpedoes, all of them for us. Candle, please.'], [B, 'She said please. We\'re in trouble.'], [A, 'Captain Sorrel. I will make this quick.']],
     stages: [
       { goal: 'defend', salvos: [4, 5, 5], spare: 4, want: 2, pool: ['shrike', 'talon'], text: 'Shoot down the torpedoes' },
-      { goal: 'ship', ships: ['dreadnought'], foes: ['talon', 'talon', 'shrike', 'shrike'], say: [[J, 'What... what is that?'], [R, 'That\'s a dreadnought.'], [O, 'Two shield domes on the tower. Then hurt it wherever you can. Then its reactor, underneath.'], [Q, 'Clans, with me! Keep those fighters busy!']], text: 'Destroy the dreadnought', core: [[O, 'Its reactor shield is down! Underneath, Spark! Fly underneath!'], [A, 'That is not possible.']] },
+      { goal: 'ship', ships: ['dreadnought'], foes: ['talon', 'talon', 'shrike', 'shrike'], say: [[J, 'What... what is that?'], [R, 'That\'s a dreadnought.'], [O, 'Two shield domes, on top of the ribs. Then hurt it wherever you can. Then its reactor, underneath.'], [Q, 'Clans, with me! Keep those fighters busy!']], text: 'Destroy the dreadnought', core: [[O, 'Its reactor shield is down! Underneath, Spark! Fly underneath!'], [A, 'That is not possible.']] },
     ],
     win: [[J, 'It broke in HALF.'], [B, 'We broke it in half!'], [O, 'All ships, form up on the Hearth. We\'re going to the Snuffer.']],
   },
