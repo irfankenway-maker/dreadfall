@@ -32,7 +32,7 @@ export const TYPES = {
   thrum: { name: 'Thrum', look: 'bodkin', of: 'dom', hp: 960, sh: 440, r: 15, v: 186, turn: 1.42, score: 4000, gun: [720, 7, 5], guns: 800, msl: 6, at: [260, 1700], ace: true, from: 700, roam: 460, mass: 2, paint: ['#c4bfe4', '#27325c', '#f0a85a', 'Half and half', 'gloss'] },
   iron: { name: 'Iron', look: 'iron', of: 'dom', hp: 175, r: 20, v: 27, score: 420, crawl: true, big: true, gun: [520, 2, 5], guns: 900, mass: 2.2 },
   pot: { name: 'Fire pot', look: 'firepot', of: 'dom', hp: 38, r: 14, score: 120, site: true, still: true, mass: 1.5 },
-  siphon: { name: 'Siphon', look: 'siphon', of: 'dom', hp: 230, r: 24, score: 500, site: true, still: true, gun: [500, 3, 5], guns: 800, mass: 2 },
+  siphon: { name: 'Siphon', look: 'siphon', of: 'dom', hp: 210, r: 24, score: 500, site: true, still: true, gun: [430, 1, 5], guns: 460, mass: 2 },
   grist: { name: 'Foreman Grist', look: 'flatiron', of: 'dom', hp: 1150, sh: 380, r: 17, v: 180, turn: 1.18, score: 4000, gun: [680, 8, 6], guns: 820, msl: 6, at: [260, 1700], ace: true, from: 1500, roam: 700, mass: 2.4, paint: ['#6a7080', '#2a2e38', '#e0a030', 'Half and half', 'metal'] },
   gleaneye: { name: 'Eye lamp', look: 'gleaneye', of: 'dom', hp: 110, r: 17, score: 260, site: true, still: true, gun: [530, 3, 5], guns: 950, mass: 1.1 },
   gleanheart: { name: 'Heart', look: 'gleanheart', of: 'dom', hp: 620, r: 32, score: 1500, site: true, still: true, mass: 4 },
