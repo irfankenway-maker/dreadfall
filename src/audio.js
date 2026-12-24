@@ -1,7 +1,8 @@
 // Sound effects are synthesised. The orchestra is a set of short Opus files made by tools/music.py.
+import { far, near } from './battlebed.js';
 import { draw, voiceOf, foeVoice, SHIP_VOICES, FOE_VOICES } from './pew.js';
-let ac, master, sfx, mus, noise, twang, hall, eng = null, want = null; const bufs = new Map();
-export const prefs = { sound: true, music: true };
+let ac, master, sfx, mus, dip, bed = null, noise, twang, hall, eng = null, want = null; const bufs = new Map();
+export const prefs = { sound: true, music: true, fx: 1, song: 1 };
 export let track = null;
 const now = () => ac.currentTime;
 
@@ -9,8 +10,9 @@ export function startAudio() {
   if (ac) { resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   ac = new AC();
-  master = ac.createDynamicsCompressor(); master.threshold.value = -12; master.ratio.value = 5; master.connect(ac.destination);
-  sfx = ac.createGain(); mus = ac.createGain(); sfx.connect(master); mus.connect(master); applyPrefs();
+  // The battle has a compressor of its own, so that small sounds stay audible under big ones. The music steps back a little for the loudest blasts, and a limiter at the end keeps it all clean.
+  master = ac.createDynamicsCompressor(); Object.entries({ threshold: -4, knee: 3, ratio: 20, attack: .002, release: .12 }).forEach(([k, v]) => { master[k].value = v; }); const end = ac.createGain(); end.gain.value = .86; master.connect(end).connect(ac.destination); const sum = ac.createGain(); sum.gain.value = 1.25; sum.connect(master);
+  const glue = ac.createDynamicsCompressor(); Object.entries({ threshold: -15, knee: 10, ratio: 2.2, attack: .008, release: .2 }).forEach(([k, v]) => { glue[k].value = v; }); sfx = ac.createGain(); mus = ac.createGain(); dip = ac.createGain(); voice(sfx, glue); glue.connect(sum); mus.connect(dip).connect(sum); applyPrefs();
   noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   // Lasers ring through a short metal echo, explosions through a long dark one.
   twang = ac.createGain(); const dl = ac.createDelay(.1), fb = ac.createGain(), hp = ac.createBiquadFilter(); dl.delayTime.value = .0092; fb.gain.value = .58; hp.type = 'highpass'; hp.frequency.value = 420; twang.connect(sfx); twang.connect(dl); dl.connect(fb).connect(dl); dl.connect(hp).connect(sfx);
@@ -20,12 +22,18 @@ export function startAudio() {
   n.connect(f); o.connect(og).connect(f); f.connect(g); w.connect(wg).connect(g); g.connect(sfx); n.start(); o.start(); w.start();
   eng = { f, g, o, w }; if (want) music(want);
 }
-const MUS = .62;
-export function applyPrefs() { if (ac) { sfx.gain.value = prefs.sound ? .8 : 0; mus.gain.value = prefs.music ? MUS : 0; } }
+// A phone's speaker plays almost nothing below 400 Hz, and that is where an explosion lives. So the deep part is also sent through a soft
+// overdrive that adds its overtones: the ear hears those and fills in the bass by itself. The deepest rumble goes down a little, the bite of the lasers up.
+function voice(from, to) {
+  const f = (type, freq, gain, q) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = freq; if (gain) b.gain.value = gain; if (q) b.Q.value = q; return b; }, cut = f('highpass', 34, 0, .7), low = f('lowshelf', 130, -4), bite = f('peaking', 2300, 5, .7);
+  from.connect(cut).connect(low).connect(bite).connect(to); const pick = f('lowpass', 260, 0, .6), hot = ac.createWaveShaper(), top = f('highpass', 330, 0, .7), soft = f('lowpass', 2600, 0, .5), g = ac.createGain(), c = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = (i / 512 - 1) * 5; c[i] = Math.tanh(x + .35 * x * x / (1 + Math.abs(x))); } hot.curve = c; hot.oversample = '2x'; g.gain.value = .5; from.connect(pick).connect(hot).connect(top).connect(soft).connect(g).connect(to);
+}
+const MUS = .5, SFX = 1.3;
+export function applyPrefs() { if (ac) { sfx.gain.value = prefs.sound ? SFX * prefs.fx : 0; mus.gain.value = prefs.music ? MUS * prefs.song : 0; } }
 let held = false;
 export function suspend() { held = true; ac?.suspend(); track?.el?.pause(); }
 export function resume() { held = false; ac?.resume(); track?.el?.play().catch(() => {}); }
-export function engine(on, boost, load, speed) { if (!eng) return; const t = now(); eng.g.gain.setTargetAtTime(on ? .12 + boost * .15 : 0, t, .15); eng.f.frequency.setTargetAtTime(170 + speed * 1.1 + boost * 560 + load * 150, t, .2); eng.o.frequency.setTargetAtTime(48 + speed * .14 + boost * 26, t, .2); eng.w.frequency.setTargetAtTime(500 + speed * 2.4 + boost * 400, t, .25); }
+export function engine(on, boost, load, speed) { if (!eng) return; const t = now(); eng.g.gain.setTargetAtTime(on ? .17 + boost * .2 : 0, t, .15); eng.f.frequency.setTargetAtTime(170 + speed * 1.1 + boost * 560 + load * 150, t, .2); eng.o.frequency.setTargetAtTime(48 + speed * .14 + boost * 26, t, .2); eng.w.frequency.setTargetAtTime(500 + speed * 2.4 + boost * 400, t, .25); }
 
 const load = (url) => { if (!bufs.has(url)) bufs.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).catch(() => { bufs.delete(url); return null; })); return bufs.get(url); };
 // A song of several minutes would take over 100 MB decoded, so it plays from its compressed file instead.
@@ -87,7 +95,11 @@ const bank = {
   part: (t) => { nz(t, .5, 'bandpass', 700, 5200, .16, 1.6); [392, 587, 784, 988, 1175, 1568].forEach((f, i) => { tone(t + .1 + i * .055, .7, 'triangle', f, f, .1, hall); tone(t + .1 + i * .055, .3, 'sine', f * 2, f * 2, .05, hall); }); tone(t + .1, .6, 'sine', 98, 98, .3); },
   star: (t) => [784, 988, 1175].forEach((f, i) => tone(t + i * .07, .22, 'triangle', f, f, .16)), buy: (t) => [523, 784, 1047].forEach((f, i) => tone(t + i * .06, .25, 'triangle', f, f, .18)), no: (t) => tone(t, .15, 'triangle', 220, 160, .2), spray: (t) => { nz(t, .55, 'highpass', 5200, 2600, .16, .7); nz(t + .02, .12, 'bandpass', 2600, 4200, .12, 2); }, tap: (t) => { tone(t, .05, 'triangle', 760, 520, .13); tone(t + .02, .05, 'sine', 1500, 1300, .04); },
 };
-export function play(name, vol = 1) { if (ac && ac.state === 'running' && prefs.sound) bank[name]?.(now(), vol); }
+const BIG = { boom2: .62, shipdown: .45, doom: .7, icebreak: .6, jumpin: .75, rail: .8, launch: .75 };
+export function play(name, vol = 1) { if (!(ac && ac.state === 'running' && prefs.sound)) return; const t = now(); bank[name]?.(t, vol); const k = BIG[name]; if (k && vol > .45) { dip.gain.cancelScheduledValues(t); dip.gain.setTargetAtTime(k, t, .03); dip.gain.setTargetAtTime(1, t + .5, .5); } }
+// ---- the war around you (see battlebed.js). k = how much of it there is, 0 to 1. Both loops are drawn once, in the background.
+export function warm() { if (!ac || bed) return; bed = {}; const put = (id, make) => make().then((b) => { const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = 9000; g.gain.value = 0; s.connect(f).connect(g).connect(sfx); s.start(); bed[id] = { g, f }; }).catch(() => {}); put('far', far).then(() => put('near', near)); }
+export function war(k, hush = false) { if (!bed || !ac) return; const t = now(), slow = hush ? .12 : .9; bed.far?.g.gain.setTargetAtTime(k ? .08 + k * .22 : 0, t, slow); bed.near?.g.gain.setTargetAtTime(k * k * .3, t, slow); bed.near?.f.frequency.setTargetAtTime(1500 + 9000 * k, t, slow); }
 // ---- lasers. Each voice is drawn once (see pew.js), a few takes of it, and then only played back.
 const shots = new Map(), queue = []; let busy = 0, mine = null, live = 0, barrel = 0;
 const takes = (key, V, steps) => { let S = shots.get(key); if (!S) shots.set(key, S = { V, steps, b: [], last: -1 }); return S; };
