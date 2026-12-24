@@ -11,6 +11,8 @@ If the buttons do nothing, open the game's page, press the controller icon, and 
 
 The game updates itself. When it is online it downloads the newest version while you play. The main menu then says so: choose **Restart and update**, or let it start the next time you open the game. The Steam shortcut and your progress stay as they are.
 
+You can switch that off: **Settings**, **Updates**, **Update by itself**. The game then stays on its version until you choose **Download it** on the main menu.
+
 The game puts its own pictures in your Steam library when it opens: the cover, the wide cover, the banner and the logo. Restart Steam once if you still see the old ones.
 
 ## Free Play
