@@ -84,9 +84,9 @@ function rockMat(kind, S) {
 export const PLACES = {
   open: { name: 'Open space', rocks: 40 }, belt: { name: 'Asteroid belt', rocks: 330, big: 12 }, rings: { name: 'Planet rings', rocks: 420, flat: 1, kinds: ['ice'], ringed: 1 }, cloud: { name: 'Deep nebula', rocks: 90, haze: .00062, thick: 1.5, flash: 1 }, orbit: { name: 'Low orbit', rocks: 26, low: 1 }, wrecks: { name: 'Ship graveyard', rocks: 120, wrecks: 4, haze: .00024 },
   yard: { name: 'Shipyard', rocks: 20, yard: 1 }, cluster: { name: 'Crystal field', rocks: 260, big: 8, kinds: ['crystal'] }, forge: { name: 'Burning rocks', rocks: 260, big: 9, kinds: ['ember'], planet: 'lava' }, hole: { name: 'Black hole', rocks: 170, big: 5, hole: 1 }, moons: { name: 'Broken moon', rocks: 300, big: 16, moon: 1 },
-  shore: { name: 'Low tide', rocks: 0, air: 1, haze: .00021 },
+  shore: { name: 'Low tide', rocks: 0, air: 1, haze: .00021 }, ice: { name: 'Frozen sea', rocks: 0, air: 1, haze: .00015 }, under: { name: 'Under the ice', rocks: 0, air: 1, haze: .00085 },
 };
-const A = ['Halden', 'Tessaly', 'Orrin', 'Vanta', 'Kesh', 'Maro', 'Ilex', 'Dunmere', 'Sabine', 'Corvane', 'Thule', 'Ashgrove', 'Nerith', 'Pell', 'Quorra', 'Ostrel', 'Lyric', 'Brannoch', 'Cinder', 'Wexley', 'Yarrow', 'Zephyrine'], B = { open: ['Reach', 'Gap', 'Expanse'], belt: ['Belt', 'Shoals', 'Scatter'], rings: ['Rings', 'Halo', 'Crown'], cloud: ['Veil', 'Shroud', 'Cloud'], orbit: ['Orbit', 'Heights', 'Roads'], wrecks: ['Graveyard', 'Rest', 'Bones'], yard: ['Yards', 'Docks', 'Slips'], cluster: ['Cluster', 'Garden', 'Glass'], forge: ['Forge', 'Furnace', 'Embers'], hole: ['Maw', 'Well', 'Drain'], moons: ['Fragments', 'Break', 'Remnant'], shore: ['Shallows', 'Flats', 'Shore'] };
+const A = ['Halden', 'Tessaly', 'Orrin', 'Vanta', 'Kesh', 'Maro', 'Ilex', 'Dunmere', 'Sabine', 'Corvane', 'Thule', 'Ashgrove', 'Nerith', 'Pell', 'Quorra', 'Ostrel', 'Lyric', 'Brannoch', 'Cinder', 'Wexley', 'Yarrow', 'Zephyrine'], B = { open: ['Reach', 'Gap', 'Expanse'], belt: ['Belt', 'Shoals', 'Scatter'], rings: ['Rings', 'Halo', 'Crown'], cloud: ['Veil', 'Shroud', 'Cloud'], orbit: ['Orbit', 'Heights', 'Roads'], wrecks: ['Graveyard', 'Rest', 'Bones'], yard: ['Yards', 'Docks', 'Slips'], cluster: ['Cluster', 'Garden', 'Glass'], forge: ['Forge', 'Furnace', 'Embers'], hole: ['Maw', 'Well', 'Drain'], moons: ['Fragments', 'Break', 'Remnant'], shore: ['Shallows', 'Flats', 'Shore'], ice: ['Ice', 'Sound', 'Hush'], under: ['Deep', 'Dark', 'Hall'] };
 export const placeName = (seed, place) => { const r = rng(seed + 77); return A[(r() * A.length) | 0] + ' ' + B[place][(r() * B[place].length) | 0]; };
 
 // Skies with air in them, for battles close to the ground: a low sun, one huge moon, clouds. Below the horizon the sky is its own mirror image, so wet ground only has to let it through.
@@ -95,6 +95,10 @@ const AIRS = {
   ebb: { c: ['#16294a', '#3f6688', '#e9b590', '#ff9a5c', '#ffd9a6'], sun: [-.5, .15, -.85], moon: [.52, .34, -.78, .2], cloud: .4, k: 1 },
   storm: { c: ['#101c33', '#2c4a63', '#8fa3a0', '#e8a468', '#ffdcb4'], sun: [-.72, .2, -.66], moon: [.4, .4, -.82, .24], cloud: .82, k: .82 },
   flood: { c: ['#1a3560', '#4b86a8', '#f2c9a0', '#ff9e66', '#ffe2b8'], sun: [.42, .12, -.9], moon: [-.62, .36, -.7, .2], cloud: .6, k: 1 },
+  frost: { c: ['#1c5aa6', '#5aa0d2', '#f2b48c', '#ff8f55', '#ffd6a4'], sun: [.62, .2, -.76], moon: [-.5, .36, -.8, .13], cloud: .22, k: .84 },
+  rime: { c: ['#1a1f4c', '#565a96', '#f08f7c', '#ff7a55', '#ffb488'], sun: [-.6, .1, -.79], moon: [.55, .4, -.74, .15], cloud: .55, k: .86 },
+  aurora: { c: ['#060c20', '#10264a', '#235468', '#2f7f86', '#9cc4ff'], sun: [.46, .52, -.72], moon: [.46, .52, -.72, .1], cloud: .2, k: .62, stars: 1, dim: .55 },
+  under: { c: ['#0d4a5c', '#0a3344', '#062430', '#0f6a74', '#8fe8e0'], sun: [.1, .95, -.3], moon: [0, -1, 0, .001], cloud: 0, k: .5, dim: .5 },
 };
 const AIR_SKY = `uniform vec3 c0, c1, c2, c3, sunC, sun; uniform vec4 moon; uniform float sd, th, lum;
   void main(){ vec3 p = normalize(d); float dn = p.y < 0. ? 1. : 0.; p.y = abs(p.y); p = normalize(p + vec3(0., .002, 0.)); float h = p.y, s = max(dot(p, sun), 0.); vec2 az = normalize(p.xz + 1e-4), sa = normalize(sun.xz); float side = dot(az, sa) * .5 + .5;
@@ -118,11 +122,11 @@ export class Space {
     const bg = new THREE.Mesh(new THREE.IcosahedronGeometry(50, 3), new THREE.ShaderMaterial({ side: THREE.BackSide, depthTest: false, depthWrite: false, uniforms: { m: u(this.sky.texture) }, vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p; }', fragmentShader: 'uniform samplerCube m; varying vec3 d; void main(){ gl_FragColor = vec4(textureLod(m, normalize(d), 0.).rgb, 1.); }' })); bg.frustumCulled = false; bg.renderOrder = -1000; this.far.add(bg); shared.skyC.value = this.sky.texture; shared.haze.value = (P.haze || .00011) * (o.haze ?? 1);
     const pm = new THREE.PMREMGenerator(renderer); this.env = pm.fromCubemap(this.sky.texture); pm.dispose(); scene.environment = this.env.texture; scene.environmentIntensity = K.env;
     // light
-    this.sun = new THREE.DirectionalLight(this.sunC, K.sun); this.sun.position.copy(this.sunDir).multiplyScalar(900); this.fill = new THREE.HemisphereLight(sky[2].clone().lerp(C('#b0b8d8'), .6), sky[6].clone().lerp(sky[0], .4), air ? 1.9 : 1.3); this.g.add(this.sun, this.sun.target, this.fill);
+    this.sun = new THREE.DirectionalLight(this.sunC, K.sun * (air?.dim || 1)); this.sun.position.copy(this.sunDir).multiplyScalar(900); this.fill = new THREE.HemisphereLight(sky[2].clone().lerp(C('#b0b8d8'), .6), sky[6].clone().lerp(sky[0], .4), air ? 1.9 : 1.3); this.g.add(this.sun, this.sun.target, this.fill);
     if (q > 0 && !o.noShadow) { const s = this.sun.shadow; this.sun.castShadow = true; s.mapSize.setScalar(q > 1 ? 2048 : 1024); s.camera.near = 10; s.camera.far = 3200; const e = 520; s.camera.left = s.camera.bottom = -e; s.camera.right = s.camera.top = e; s.bias = -.0012; s.normalBias = 1.4; s.radius = 2.5; }
     // sun
     const hole = P.hole, D = 11000; if (!hole) { const big = .5 + r() * .8; this.disc = glow(this.sunC, K.disc[0] * big, 0, 0, 0, K.disc[1]); this.halo = glow(this.sunC, K.halo[0] * big, 0, 0, 0, K.halo[1]); for (const s of [this.halo, this.disc]) { s.position.copy(this.sunDir).multiplyScalar(D); s.material.fog = false; this.far.add(s); } if (r() < .22) { const w = glow('#9ac4ff', 700, 0, 0, 0, 16); w.position.copy(this.sunDir).multiplyScalar(D).add(v.set(r() - .5, r() - .5, r() - .5).multiplyScalar(3400)); this.far.add(w); } } else this.makeHole(D, sky);
-    if (!air) this.makeStars(r, q);
+    if (!air || air.stars) this.makeStars(r, q);
     // planets
     this.planets = []; const amb = sky[0].clone().lerp(sky[1], .35).multiplyScalar(.3).addScalar(K.amb), pick = (l) => l[(r() * l.length) | 0], psize = [128, 256, 512][q], addP = (type, dir, dist, rad, ring) => { const p = planet(renderer, r, type, { sunDir: this.sunDir, sunC: this.sunC.clone().multiplyScalar(1.25), amb, t: this.t }, rad, psize); p.position.copy(dir).multiplyScalar(dist); this.far.add(p); this.planets.push(p); this.rts.push(...p.userData.rts); if (ring) this.addRing(p, r); return p; };
     const side = (a) => new THREE.Vector3(Math.cos(a), (r() - .5) * .7, Math.sin(a)).normalize(), type = P.planet || o.planet || pick(PLANETS); r();

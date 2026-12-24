@@ -20,3 +20,7 @@ lab.shot = () => { const g = lab.g; cam.updateMatrixWorld(); g.space.update(.016
 import * as GL_ from './gleaner.js'; lab.G = GL_;
 import * as W_ from './wave.js'; lab.W = W_;
 import * as L_ from './loom.js'; lab.L = L_; import * as M_ from './mill.js'; lab.M = M_; import * as P_ from './props.js'; lab.P = P_;
+import * as I_ from './ice.js'; lab.I = I_;
+import * as MA_ from './mangle.js'; lab.MA = MA_;
+import * as AR_ from './army.js'; lab.AR = AR_;
+import * as WH_ from './whale.js'; lab.WH = WH_;

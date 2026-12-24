@@ -2,6 +2,7 @@
 import { MORE, CUTS, BATTERY } from './fleetships.js';
 import { WAR, hoop } from './warships.js';
 import { LOOMS } from './loomships.js';
+import { ROLLERS } from './rollers.js';
 import * as THREE from 'three';
 import { Hull, rect, trap, rng, convex, merge, loft, box, tube, ball, ringOf, colorize } from './geo.js';
 import { lit, shared, glow } from './light.js';
@@ -92,7 +93,7 @@ const KIND = {
     k.gun('heavy', 0, -168, 1); k.gun('heavy', 34, 134, 1); for (const [x, z, s] of [[-36, -20, 1], [32, 12, 1], [34, -70, -1], [-32, 120, -1], [20, 160, 1], [0, -160, -1], [-40, 170, 1]]) k.gun('light', x, z, s); k.gun('flak', -36, 30, 1); k.gun('flak', 36, 0, -1); k.gun('launcher', -30, 100, -1); k.part('reactor', [0, -14, 60], [0, -1, 0], 14); return { name: 'Clan hulk', r: 240, shield: null, cut: 0, side: 'raider' };
   },
 };
-Object.assign(KIND, WAR, MORE, LOOMS); const s1 = (x) => x;
+Object.assign(KIND, WAR, MORE, LOOMS, ROLLERS); const s1 = (x) => x;
 export const CAPITALS = Object.keys(KIND);
 const PART = { dome: { hp: 260, name: 'Shield dome' }, drum: { hp: 280, name: 'Lantern drum' }, bridge: { hp: 420, name: 'Bridge' }, engine: { hp: 380, name: 'Engine' }, hangar: { hp: 420, name: 'Hangar' }, reactor: { hp: 700, name: 'Reactor' }, node: { hp: 340, name: 'Generator' }, light: { hp: 60, name: 'Turret' }, heavy: { hp: 150, name: 'Heavy turret' }, flak: { hp: 50, name: 'Point defence' }, launcher: { hp: 90, name: 'Missile launcher' }, battery: { hp: 240, name: 'Siege gun' } };
 export const PARTS = PART;
