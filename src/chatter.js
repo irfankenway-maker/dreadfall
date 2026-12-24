@@ -368,6 +368,20 @@ O: We're almost out of time. Finish it!
 O: Thirty seconds, Spark. Then we have to jump.
 H: Jump window's closing. Hurry!
 C: Just hold them a little longer. | E: That's the hard part, Control.`,
+  smoking: `
+E: I'm hit! I'm hit! Breaking off!
+E: There goes my wing. I liked that wing.
+E: Losing power! Somebody get this one off me!
+E: Half my ship just flew past the window! | F: Then fly the other half home!
+F: {E}, you're on fire. | E: I noticed!
+E: Turning for home. | C: Hold your position. | E: My position is falling apart!
+D: Bits are coming off! The good bits!
+D: I'm not running! I'm leaving quickly!
+D: Nan, I broke the ship again! | G: Bring back what's left of it!
+w: It's burning and it's running. Finish it, Spark.
+O: That one's trailing fire. Don't let it get home.
+R: It's hurt. It can't turn like it did.
+J: Its wing came off! Did you see its wing come off?`,
   evade: `
 E: Missed me!
 E: It went past! It went right past!
@@ -924,8 +938,8 @@ U: She will need that to see with!`,
 // How much a line matters: a higher one cuts in on a lower one. Everything not named here is a 2.
 export const PRIO = { missile: 3, low: 3, again: 3, time: 3, shielddown: 3, core: 3, homehit: 3, scramble: 3, hunter: 4, dying: 4, getout: 4, gleanopen: 4, gleandown: 4, torn: 3, shipdown: 4, down: 5, win: 5, late: 5, open: 4, stage: 4 };
 // Seconds before the same subject comes up again, and how often it is mentioned at all.
-export const REST = { kill: 4, killclan: 4, part: 7, wing: 9, streak: 10, missile: 10, dodge: 8, flared: 8, hit: 10, low: 15, bump: 15, evade: 9, miss: 14, special: 14, far: 14, rail: 12, longshot: 8, closekill: 9, rocket: 18, laser: 18, hole: 12, friend: 6, more: 9, torps: 9, killtorp: 5, killpod: 5, killsite: 8, killcage: 10, killeye: 16, hooked: 15, torn: 5, gleanopen: 8, skill: 18, lostfoe: 20, lostally: 20, newfoe: 30, newally: 30 };
-export const ODDS = { kill: .75, killclan: .8, part: .55, wing: .6, dodge: .8, hit: .6, evade: .7, miss: .5, special: .5, far: .5, rail: .5, longshot: .8, closekill: .7, rocket: .4, laser: .6, more: .7, killsite: .6, killeye: .5, hooked: .7, skill: .7 };
+export const REST = { smoking: 11, kill: 4, killclan: 4, part: 7, wing: 9, streak: 10, missile: 10, dodge: 8, flared: 8, hit: 10, low: 15, bump: 15, evade: 9, miss: 14, special: 14, far: 14, rail: 12, longshot: 8, closekill: 9, rocket: 18, laser: 18, hole: 12, friend: 6, more: 9, torps: 9, killtorp: 5, killpod: 5, killsite: 8, killcage: 10, killeye: 16, hooked: 15, torn: 5, gleanopen: 8, skill: 18, lostfoe: 20, lostally: 20, newfoe: 30, newally: 30 };
+export const ODDS = { smoking: .6, kill: .75, killclan: .8, part: .55, wing: .6, dodge: .8, hit: .6, evade: .7, miss: .5, special: .5, far: .5, rail: .5, longshot: .8, closekill: .7, rocket: .4, laser: .6, more: .7, killsite: .6, killeye: .5, hooked: .7, skill: .7 };
 
 const parse = (s) => s.split(' | ').map((l) => { const i = l.indexOf(': '); return [l.slice(0, i), l.slice(i + 2).trim()]; });
 export const TALK = Object.fromEntries(Object.entries(T).map(([k, s]) => [k, s.trim().split('\n').map(parse)]));

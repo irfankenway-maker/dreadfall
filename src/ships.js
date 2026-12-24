@@ -3,12 +3,14 @@ import * as THREE from 'three';
 import { merge, loft, blade, panel, both, mirror, box, tube, ball, ringOf, colorize } from './geo.js';
 import { lit, glow } from './light.js';
 import { fighters } from './fighters.js';
+import { dress } from './detail.js';
 
 // ---- paint: three colours, a pattern and a finish, worked out in the shader so changing them costs nothing
 export const PATTERNS = ['Plain', 'Stripe', 'Chevron', 'Splinter', 'Checker', 'Tiger', 'Fade', 'Half and half'];
 export const FINISHES = { satin: [.52, .25], matt: [.85, .05], gloss: [.22, .3], metal: [.3, .95], worn: [.58, .2] };
 const wearOf = (o) => o.wear ?? (o.finish === 'worn' ? .85 : 0);   // chipped, scorched paint
-const PV = ['attribute float mark; varying float vK; varying vec3 vO;\n', '#include <begin_vertex>\n vK = mark; vO = position;'];
+// Small moving parts and lost pieces are done here too: mv says where a corner may go and which lever takes it there, bit says which piece it belongs to.
+const PV = ['attribute float mark, bit; attribute vec4 mv; uniform float lv[6]; uniform int lost; varying float vK; varying vec3 vO;\n', '#include <begin_vertex>\n vK = mark; vO = position; transformed += mv.xyz * lv[int(mv.w + .5)]; if (((lost >> int(bit + .5)) & 1) == 1) transformed = vec3(0.);'];
 const PF = `
   float kk = floor(vK + .5); vec3 cell = floor(vO * vec3(.62, .62, .34) + .37), fc = fract(vO * vec3(.62, .62, .34) + .37); float hs = fract(sin(dot(cell, vec3(12.98, 78.23, 37.71))) * 43758.5);
   if (kk > .5 && kk < 3.5) { vec3 P = vO; float t = 0.;
@@ -18,16 +20,26 @@ const PF = `
   float ln = 1.;
   if (kk > 3.5 && kk < 4.5) { float r = abs(fract((vO.z + vO.y * .22) * 2.1) - .5); diffuseColor.rgb = mix(vec3(.022, .026, .04), vec3(.14, .16, .2), smoothstep(.34, .5, r)); }
   else if (kk < 4.5 || kk > 5.5) { ln = min(min(smoothstep(0., .05, fc.z), smoothstep(0., .07, fc.x)), 1.); diffuseColor.rgb *= (.86 + .22 * hs) * (.62 + .38 * ln) * (1. - .22 * smoothstep(.35, .9, fract(hs * 7.7)) * smoothstep(0., 1., fc.z)); }
-  float chip = 0.; if (wear > 0. && kk > .5 && kk < 3.5) { float a1 = nq(vO * 1.7), a2 = nq(vO * 5.3), a3 = nq(vO * vec3(2.6, 2.6, .28) + 7.); float a4 = nq(vO * 13.); chip = smoothstep(.0, .05, a1 * .34 + a2 * .3 + a4 * .36 + (1. - ln) * .16 - .67 + wear * .03) * min(1., wear * 1.3); diffuseColor.rgb *= 1. - wear * (.3 * smoothstep(.5, .85, a3) + .16 * smoothstep(-2., 7., vO.z) * a1); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .28, .3) * (.6 + .6 * a2), chip); }`;
+  float px = length(fwidth(vO)), fine = 1. - smoothstep(.035, .16, px), rise = ln; grain = 0.;
+  if (fine > .01 && (kk < 3.5 || kk > 5.5)) { vec3 S2 = vO * vec3(1.9, 1.9, .95) + hs * 3., c2 = floor(S2), f2 = fract(S2); float h2 = hq(c2 + 3.), cut = step(.42, hs), l2 = mix(1., min(smoothstep(0., .07, f2.z), smoothstep(0., .09, f2.x)), cut); grain = (h2 - .5) * cut * fine;
+    vec2 rv = vec2(fc.x < .5 ? fc.x : 1. - fc.x, fract(vO.z * 2.6) - .5) / vec2(.62, 2.6); float rivet = step(hs, .75) * smoothstep(.055, .03, length(vec2(rv.x - .13, rv.y))) * step(.1, fc.z);
+    float slot = step(.94, h2) * cut * step(.3, f2.x) * step(f2.x, .7) * step(.25, f2.z) * step(f2.z, .75), bars = slot * step(.5, fract(vO.z * 7.));
+    diffuseColor.rgb *= mix(1., (.9 + .16 * h2) * (.74 + .26 * l2) * (1. + .16 * rivet) * (1. - .45 * bars), fine); rise += fine * (.3 * l2 + .22 * rivet - .3 * bars + .2 * step(.6, h2) * cut); }
+  float chip = 0.; if (wear > 0. && kk > .5 && kk < 3.5) { float a1 = nq(vO * 1.7), a2 = nq(vO * 5.3), a3 = nq(vO * vec3(2.6, 2.6, .28) + 7.); float a4 = nq(vO * 13.); chip = smoothstep(.0, .05, a1 * .34 + a2 * .3 + a4 * .36 + (1. - ln) * .16 - .67 + wear * .03) * min(1., wear * 1.3); diffuseColor.rgb *= 1. - wear * (.3 * smoothstep(.5, .85, a3) + .16 * smoothstep(-2., 7., vO.z) * a1); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.27, .28, .3) * (.6 + .6 * a2), chip); }
+  float gash = 0.; if (wnd.w > 0.) { float wd = distance(vO, wnd.xyz) + (nq(vO * 2.3) - .5) * 1.4; gash = 1. - smoothstep(.5, 2.6, wd); diffuseColor.rgb *= 1. - .82 * gash; }`;
+// Raised plates and sunken lines catch the light like real metal: the height is worked out above, the tilt from how it changes across the screen.
+const BUMP = `#include <normal_fragment_maps>
+  { vec3 qx = dFdx(-vViewPosition), qy = dFdy(-vViewPosition); float H = rise * .034; vec3 r1 = cross(qy, normal), r2 = cross(normal, qx); float dt = dot(qx, r1); vec3 gr = sign(dt) * (dFdx(H) * r1 + dFdy(H) * r2); normal = normalize(max(abs(dt), 1e-6) * normal - gr * (1. - smoothstep(.06, .3, px))); }`;
 const NQ = 'float hq(vec3 p){ return fract(sin(dot(p, vec3(12.98, 78.23, 37.71))) * 43758.5); } float nq(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(hq(i), hq(i + vec3(1,0,0)), f.x), mix(hq(i + vec3(0,1,0)), hq(i + vec3(1,1,0)), f.x), f.y), mix(mix(hq(i + vec3(0,0,1)), hq(i + vec3(1,0,1)), f.x), mix(hq(i + vec3(0,1,1)), hq(i + vec3(1,1,1)), f.x), f.y), f.z); }\n';
 export function paintMat(o = {}) {
-  const f = FINISHES[o.finish] || FINISHES.satin, u = { uA: { value: new THREE.Color(o.main || '#d9d6cf') }, uB: { value: new THREE.Color(o.second || '#8c9097') }, uC: { value: new THREE.Color(o.accent || '#b8362a') }, pat: { value: Math.max(0, PATTERNS.indexOf(o.pattern || 'Plain')) }, fin: { value: new THREE.Vector2(...f) }, hot: { value: 0 }, wear: { value: wearOf(o) }, hotC: { value: new THREE.Color(1, .3, .08) } };
+  const f = FINISHES[o.finish] || FINISHES.satin, u = { uA: { value: new THREE.Color(o.main || '#d9d6cf') }, uB: { value: new THREE.Color(o.second || '#8c9097') }, uC: { value: new THREE.Color(o.accent || '#b8362a') }, pat: { value: Math.max(0, PATTERNS.indexOf(o.pattern || 'Plain')) }, fin: { value: new THREE.Vector2(...f) }, hot: { value: 0 }, wear: { value: wearOf(o) }, hotC: { value: new THREE.Color(1, .3, .08) }, lost: { value: 0 }, lv: { value: new Float32Array(6) }, wnd: { value: new THREE.Vector4(0, 0, 0, 0) }, lamp: { value: 0 } };
   const m = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .3, envMapIntensity: 1.25 }), (s) => {
     Object.assign(s.uniforms, u); s.vertexShader = PV[0] + s.vertexShader.replace('#include <begin_vertex>', PV[1]);
-    s.fragmentShader = 'varying float vK; varying vec3 vO; uniform vec3 uA, uB, uC, hotC; uniform int pat; uniform vec2 fin; uniform float hot, wear;\n' + NQ + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + PF)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = kk > 4.5 && kk < 5.5 ? .06 : kk > 3.5 && kk < 4.5 ? .34 : kk > 5.5 ? .38 : kk > .5 ? fin.x : roughness; roughnessFactor = min(1., roughnessFactor + (1. - ln) * .3); roughnessFactor = mix(roughnessFactor, .42, chip);')
+    s.fragmentShader = 'varying float vK; varying vec3 vO; uniform vec3 uA, uB, uC, hotC; uniform int pat; uniform vec2 fin; uniform float hot, wear, lamp; uniform vec4 wnd; float grain;\n' + NQ + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + PF)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = kk > 4.5 && kk < 5.5 ? .06 : kk > 3.5 && kk < 4.5 ? .34 : kk > 5.5 ? .38 : kk > .5 ? fin.x : roughness; roughnessFactor = clamp(roughnessFactor + (1. - ln) * .3 + grain * .34 + (hs - .5) * .1, .06, 1.); roughnessFactor = mix(mix(roughnessFactor, .42, chip), .9, gash);')
+      .replace('#include <normal_fragment_maps>', BUMP)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = kk > 4.5 && kk < 5.5 ? .5 : kk > 5.5 ? .85 : kk > .5 && kk < 3.5 ? mix(fin.y, .8, chip) : metalness;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += hotC * hot;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += hotC * hot + vec3(2.4, .62, .12) * gash * gash * wnd.w * (.35 + nq(vO * 4.)) + (kk > 7.5 ? diffuseColor.rgb * lamp : vec3(0.));');
   }, 'ship'); m.userData.u = u; return m;
 }
 export const repaint = (mat, o) => { const u = mat.userData.u; u.uA.value.set(o.main); u.uB.value.set(o.second); u.uC.value.set(o.accent); u.pat.value = Math.max(0, PATTERNS.indexOf(o.pattern)); u.fin.value.set(...(FINISHES[o.finish] || FINISHES.satin)); u.wear.value = wearOf(o); };
@@ -116,7 +128,7 @@ D.turncoat = () => { const d = D.shrike(); d.body.push(...both(tube(4.7, 0, -4.4
 
 const cache = {}, enemyMat = {};
 const LOOK = { shrike: {}, talon: { metalness: .4 }, mauler: {}, warden: {}, brute: {}, locust: {}, courier: {}, barge: {} };
-function parts(kind) { return (cache[kind] ||= (() => { const d = D[kind](), m = (l) => merge(l.map((g) => { for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'mark'].includes(k)) g.deleteAttribute(k); return g; })); return { ...d, body: m(d.body), wings: d.wings?.map((w) => ({ ...w, g: m(w.g) })), gyro: d.gyro && { ...d.gyro, g: m(d.gyro.g) } }; })()); }
+function parts(kind) { return (cache[kind] ||= (() => { const d = D[kind](), m = (l) => merge(l.map((g) => { for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'mark'].includes(k)) g.deleteAttribute(k); return g; })); const x = dress(d, kind, place); return { ...d, ...x, gyro: d.gyro && { ...d.gyro, g: m(d.gyro.g) } }; })()); }
 export const has = (kind) => !!D[kind];
 export const design = (kind) => parts(kind);
 // Puts a moving part in its place: k = 0 open for a fight, 1 folded for speed. ax = the axis it turns about, at = its hinge, to = how far it slides out when open.
@@ -127,12 +139,18 @@ export function makeShip(kind, paint) {
   const d = parts(kind), g = new THREE.Group(), mat = paint ? paintMat(paint) : (enemyMat[kind] ||= paintMat({ main: '#9da3ad', second: '#6c727c', accent: '#c23a2a' })), flames = []; const add = (geo, to = g) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = !!paint; to.add(m); return m; };
   add(d.body); const wings = (d.wings || []).map((w) => { const p = new THREE.Group(); p.userData = w; place(p, w); add(w.g, p); g.add(p); return p; }); let gyro = null; if (d.gyro) { gyro = new THREE.Group(); gyro.position.set(...d.gyro.at); add(d.gyro.g, gyro); g.add(gyro); }
   d.eng.forEach(([x, y, z, r], i) => { const f = plume(d.fire, r, x, y, z); (d.onWing ? wings[[0, 1, 2, 3][i]] : g).add(f); flames.push(f); });
-  g.userData = { kind, mat, flames, wings, gyro, guns: d.guns, tips: d.tips, eye: d.eye, turret: d.turret, lift: d.lift || 0, fire: new THREE.Color(d.fire), fold: 0 }; return g;
+  g.userData = { kind, mat, flames, wings, gyro, guns: d.guns, tips: d.tips, eye: d.eye, turret: d.turret, lift: d.lift || 0, fire: new THREE.Color(d.fire), fold: 0, pcs: d.bits, lost: 0, kick: [0, 0], flap: [0, 0], q0: new THREE.Quaternion().set(0, 0, 0, 0) }; return g;
 }
+// ---- losing pieces. 1 and 2: outer left and right, 3 and 4: inner left and right, 5: whatever stands above or below. An inner piece takes the outer one with it.
+const turnQ = new THREE.Quaternion();
+export function lose(ship, k) { const u = ship.userData; if (!u.pcs?.[k] || u.lost >> k & 1) return []; const out = []; for (const j of k === 3 || k === 4 ? [k - 2, k] : [k]) { const b = u.pcs[j]; if (!b || u.lost >> j & 1) continue; u.lost |= 1 << j; for (const i of b.eng) if (u.flames[i]) u.flames[i].visible = false; out.push(j); } const W = u.mat.userData.u; W.lost.value = u.lost; W.wnd.value.set(...u.pcs[k].root, 1); return out; }
+export function mend(ship) { const u = ship.userData; if (!u.pcs || !u.lost && !u.mat.userData.u.wnd.value.w) return; u.lost = 0; for (const f of u.flames) f.visible = true; const W = u.mat.userData.u; W.lost.value = 0; W.wnd.value.w = 0; }
 // Call every frame: throttle 0..1.4, how far the wings are folded, roll for the gyro cockpit.
 export function animate(ship, thr, fold, dt, t, roll = 0) {
   const u = ship.userData; for (let i = 0; i < u.flames.length; i++) { const f = u.flames[i], r = f.userData.r, k = Math.max(.12, thr); f.userData.c.scale.set(r * .8, r * .8, r * (1.5 + 6.5 * k * k) * (.92 + .16 * Math.sin(t * 61 + i * 2.1))); f.children[1].scale.setScalar(r * (.5 + .28 * Math.min(1.2, k))); }
   if (u.wings.length) { u.fold += (fold - u.fold) * (1 - Math.exp(-5 * dt)); for (const w of u.wings) place(w, w.userData, u.fold); }
+  // flaps answer the turn, nozzles open with the throttle, barrels jump back with each shot, lamps blink
+  const L = u.mat?.userData.u?.lv?.value; if (L && dt > 0) { const q = ship.quaternion, p = u.q0; let px = 0, rz = 0; if (p.w || p.x || p.y || p.z) { turnQ.copy(p).invert().multiply(q); const s = (turnQ.w < 0 ? -2 : 2) / dt; px = turnQ.x * s; rz = turnQ.z * s; } p.copy(q); const k = 1 - Math.exp(-9 * dt), up = -px * .55, ro = rz * .4, c1 = (v) => Math.max(-1, Math.min(1, v)); u.flap[0] += (c1(up - ro) - u.flap[0]) * k; u.flap[1] += (c1(up + ro) - u.flap[1]) * k; L[1] = Math.max(0, 1 - thr / 1.15); L[2] = u.flap[0]; L[3] = u.flap[1]; for (let i = 0; i < 2; i++) { L[4 + i] = u.kick[i]; u.kick[i] *= Math.exp(-15 * dt); } u.mat.userData.u.lamp.value = .4 + 5 * Math.max(0, Math.sin(t * 3.1)) ** 14; }
   if (u.gyro) { const d = Math.atan2(Math.sin(-roll - u.gyro.rotation.z), Math.cos(-roll - u.gyro.rotation.z)); u.gyro.rotation.z += d * (1 - Math.exp(-7 * dt)); }
 }
 
