@@ -15,7 +15,7 @@ import { THREATS, arm, rules, said, need, pays, purse, top, marks, strength } fr
 import { MISSIONS, PRIZES, TWISTS, sortie, finale, kinds, KINDS, RUN_LEN, routes } from './campaign.js';
 import { PATTERNS, SCHEMES, SWATCHES, FINISH, COATS, WORDS, same, thumb } from './paint.js';
 import { initInput, readInput, releaseAll, input, settings, saveSettings, auto, gunKey } from './input.js';
-import { pace, due, RATES, aboutRate } from './pace.js';
+import { pace, due, step, probe, Sharp, Chip, RATES, given, aboutRate } from './pace.js';
 import * as audio from './audio.js';
 import { makeRadio } from './radio.js';
 import { update, initUpdate, setAuto, look, notice } from './update.js';
@@ -33,10 +33,10 @@ const phone = !desktop && matchMedia('(pointer:coarse)').matches; game.quality =
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let box = null, W, H;
 // How sharp and how smooth: one ladder, from everything on down to what an old phone can manage. The loop below climbs up and down it.
-const LADDER = [[1, 4, 5], [.88, 4, 5], [.8, 2, 5], [.7, 2, 4], [.6, 0, 4], [.5, 0, 4]]; let rung = phone ? 1 : 0; const full = () => Math.min(devicePixelRatio || 1, phone ? 2 : 1.75);
+const LADDER = [[1, 4, 5], [.88, 4, 5], [.8, 2, 5], [.7, 2, 4], [.6, 0, 4], [.5, 0, 4]]; const sharp = new Sharp(phone ? 1 : 0, LADDER.length), gpu = new Chip(renderer.getContext()); pace.soft = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent); const full = () => Math.min(devicePixelRatio || 1, phone ? 2 : 1.75);
 let dpr = full();
 function resize() {
-  const [s, msaa, lv] = LADDER[rung]; dpr = full() * s; post.set(msaa, lv); W = innerWidth; H = innerHeight; const k = dpr / (devicePixelRatio || 1); if (box) renderer.setDrawingBufferSize((box[0] * k + .01) / dpr, (box[1] * k + .01) / dpr, dpr); else { renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); }
+  const [s, msaa, lv] = LADDER[sharp.rung]; dpr = full() * s; post.set(msaa, lv); W = innerWidth; H = innerHeight; const k = dpr / (devicePixelRatio || 1); if (box) renderer.setDrawingBufferSize((box[0] * k + .01) / dpr, (box[1] * k + .01) / dpr, dpr); else { renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); }
   cam.aspect = W / H; cam.updateProjectionMatrix(); hud.size(W, H, box); hud.key = ''; const h = 2 * 60 * Math.tan(THREE.MathUtils.degToRad(24)); title.size(h * cam.aspect, h);
 }
 addEventListener('resize', resize); resize();
@@ -48,7 +48,7 @@ const ray = new THREE.Vector3(), blocked = (o, d) => { let s = 20; for (let i = 
 function render(dt = .016) {
   cam.updateMatrixWorld(); game.space?.update(dt, cam, game.p.vel, game.p.pos); settle(cam); const u = post.last.uniforms;
   if (game.space) { game.space.sunSeen(cam, blocked, u.sun.value); flare += (u.sun.value.z - flare) * Math.min(1, dt * 9); u.sun.value.z = flare; u.sunC.value.copy(game.space.sunC); }
-  u.expo.value = 1.05 * settings.bright; post.begin(); renderer.render(scene, cam); if (seat.on) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(seat.scene, seat.cam); renderer.autoClear = true; } post.end(); wipe();
+  u.expo.value = 1.05 * settings.bright; gpu.begin(); post.begin(); renderer.render(scene, cam); if (seat.on) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(seat.scene, seat.cam); renderer.autoClear = true; } post.end(); gpu.end(); wipe();
 }
 
 // ---------------------------------------------------------------- screens
@@ -64,7 +64,7 @@ function setState(s) {
 }
 // Building a new place takes a moment on a phone, so the picture jumps to light speed meanwhile.
 const keyFor = (m) => [m.place, m.seed, m.sky, game.quality].join();
-async function cover(fn, m) { const b = $('boot'), first = !game.space, need = first || game.placeKey !== keyFor(m); if (need && !first) { b.className = 'pre'; void b.offsetWidth; b.className = ''; audio.play('jump'); await new Promise((r) => setTimeout(r, 420)); } fn(); if (need) { renderer.compile(scene, cam); if (debug) tick(.016); render(); await breathe(); } b.className = 'off'; }
+async function cover(fn, m) { const b = $('boot'), first = !game.space, need = first || game.placeKey !== keyFor(m); if (need && !first) { b.className = 'pre'; void b.offsetWidth; b.className = ''; audio.play('jump'); await new Promise((r) => setTimeout(r, 420)); } fn(); if (need) { renderer.compile(scene, cam); if (debug) tick(.016); render(); await breathe(); } probe(); b.className = 'off'; }
 async function goMenu(s = 'menu') { war = false; gb = null; const m = MISSIONS[s === 'menu' ? nextUp() : pick]; await cover(() => { game.loadPlace(m); game.menu(save.ship, save.weapon); setState(s); paintMenu(); }, m); audio.music('menu'); look(); }
 function paintMenu() {
   paintLevel(); const all = save.stage >= MISSIONS.length, m = MISSIONS[nextUp()]; $('freeBtn').textContent = mode.free ? 'Leave Free Play' : 'Free Play'; document.body.classList.toggle('free', mode.free); $('go').textContent = mode.free ? 'Fly' : all ? 'Fly again' : save.stage ? 'Continue' : 'Launch';
@@ -285,15 +285,15 @@ const paintLevel = (about) => {
 };
 // Settings come in four short pages.
 let tab = 'fly'; function paintTab(t = tab) { tab = t; $('setup').dataset.t = t; for (const b of $('stabs').children) { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-pressed', b.dataset.tab === t); } for (const e of document.querySelectorAll('#opts>[data-p]')) e.hidden = e.dataset.p !== t; paintAbout(); }
-const paintAbout = (t) => { $('aboutP').textContent = t || (tab === 'fly' ? (mode.free ? SPEED[settings.speed] : LEVELS[settings.level].about + (state === 'setup' && !settingsOnly ? ' Starts with your next flight.' : '')) : tab === 'pic' ? lit().about : tab === 'upd' ? `${settings.selfup ? 'New versions install by themselves.' : 'The game stays as it is until you choose to update on the main menu.'} This is version ${update.version}.` : ''); };
+const paintAbout = (t) => { $('aboutP').textContent = t || (tab === 'fly' ? (mode.free ? SPEED[settings.speed] : LEVELS[settings.level].about + (state === 'setup' && !settingsOnly ? ' Starts with your next flight.' : '')) : tab === 'pic' ? (given() < pace.limit * .97 && pace.screen >= pace.limit ? aboutRate(desktop) : lit().about) : tab === 'upd' ? `${settings.selfup ? 'New versions install by themselves.' : 'The game stays as it is until you choose to update on the main menu.'} This is version ${update.version}.` : ''); };
 $('stabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { audio.play('tap'); paintTab(b.dataset.tab); } };
 // The three lights. Choosing one rebuilds the space around you in place, also in the middle of a battle.
 if (!LOOKS[settings.light]) settings.light = 'glow'; $('light').insertAdjacentHTML('beforeend', Object.entries(LOOKS).map(([k, l]) => `<button data-v="${k}">${l.name}</button>`).join(''));
 const paintLight = () => { for (const b of $('light').querySelectorAll('button')) { b.classList.toggle('sel', b.dataset.v === settings.light); b.setAttribute('aria-pressed', b.dataset.v === settings.light); } };
 const wearLight = () => { const K = lit(); post.wear(K); fx.wear(K); }; paintLight();
-$('light').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.dataset.v === settings.light) return; settings.light = b.dataset.v; saveSettings(); audio.play('tap'); paintLight(); paintAbout(); wearLight(); game.relook(); render(0); };
+$('light').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.dataset.v === settings.light) return; settings.light = b.dataset.v; saveSettings(); audio.play('tap'); paintLight(); paintAbout(lit().about); wearLight(); game.relook(); render(0); };
 if (!RATES.includes(settings.fps)) settings.fps = 120; pace.limit = settings.fps; $('fps').insertAdjacentHTML('beforeend', RATES.map((n) => `<button data-f="${n}">${n}</button>`).join(''));
-$('fps').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; pace.limit = settings.fps = +b.dataset.f; steady(); saveSettings(); audio.play('tap'); paintLevel(aboutRate()); };
+$('fps').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; pace.limit = settings.fps = +b.dataset.f; steady(); saveSettings(); audio.play('tap'); paintLevel(aboutRate(desktop)); };
 $('speed').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; settings.speed = b.dataset.s; document.body.classList.toggle('gas', b.dataset.s === 'throttle'); saveSettings(); audio.play('tap'); paintLevel(SPEED[settings.speed]); }; paintLevel();
 
 // ---- controller layout: every action on any button, two buttons each
@@ -440,8 +440,8 @@ $('freeBtn').onclick = () => { audio.startAudio(); audio.play('buy'); setFree(!m
 if (desktop) { $('quitGame').hidden = false; $('quitGame').onclick = () => window.close(); addEventListener('blur', pause); setMode(true); setTimeout(paintLegend, 3200); }
 
 // ---------------------------------------------------------------- loop
-let drawn = null, last = performance.now(), slowMs = 16, frames = 0, hold = 0, wait = 600, before = 0, capped = false, boltT = 1; const BOLTS = [new THREE.Color(3, .28, .14), new THREE.Color(.25, 3, .35), new THREE.Color(.25, .85, 3.3)], bv = new THREE.Vector3(), bd = new THREE.Vector3();
-const goal = () => Math.max(1000 / 60, 1000 / pace.limit), steady = () => { slowMs = goal(); frames = before = 0; capped = false; };   // the resolution control aims for the chosen rate, up to 60
+let drawn = null, last = performance.now(), boltT = 1; const BOLTS = [new THREE.Color(3, .28, .14), new THREE.Color(.25, 3, .35), new THREE.Color(.25, .85, 3.3)], bv = new THREE.Vector3(), bd = new THREE.Vector3();
+const steady = () => { probe(); const was = sharp.rung; sharp.reset(); if (sharp.rung !== was) resize(); }; addEventListener('focus', probe); document.addEventListener('visibilitychange', probe);
 function tick(dt) {
   if (halted()) return; if (game.menuSlow) dt *= .3;
   if (!debug || !window.bot || window.bot.off) readInput(); game.hitT -= dt; game.killT -= dt; game.coaching = coach > 0; for (let i = 0, n = dt > .02 ? 2 : 1; i < n; i++) { if (i) wipe(); game.step(dt / n); } fx.update(game.freeze > 0 ? 0 : dt * game.slow, cam, game.bullets, game.beams); radio.step(dt); mood(dt); if (game.inside && FLYING.includes(state)) seat.update(game, cam, input, dt); else if (seat.on) seat.hide();
@@ -451,14 +451,12 @@ function tick(dt) {
   audio.war(state === 'play' && !game.dead ? game.war : 0); audio.engine(state === 'play' && !game.dead, Math.min(1, game.boosting), Math.min(1, Math.hypot(game.p.sx, game.p.sy)), game.p.speed);
 }
 function frame(t) {
-  requestAnimationFrame(frame); if (!due(t)) return; const ms = t - last; last = t; const dt = Math.min(ms / 1000, .05); if (dt <= 0 || document.hidden) return;
+  requestAnimationFrame(frame); if (!due(t)) return; const ms = t - last; last = t; if (ms <= 0 || document.hidden) return; const dt = step(ms) / 1000;
   pollPad(dt); tick(dt); if (state === 'keys') litKeys(); if (!halted()) render(dt); drawn?.(t, dt);
-  // drop sharpness, never frame rate, if the device gets hot; undo it if that did not help, as with a frame rate limit
-  if (ms < 200) slowMs += (ms - slowMs) * .04; hold--; if (++frames > 90 && !debug && !capped) {
-    frames = 0; const G = goal(); if (before && slowMs > before * .94 && slowMs > G + 2.3 && rung > 1) { rung--; capped = true; resize(); } else if (slowMs > G + 2.3 && rung < LADDER.length - 1) { before = slowMs; rung++; wait *= 2; hold = wait; resize(); } else { before = 0; if (slowMs < G + .9 && rung > 0 && hold < 0) { rung--; hold = wait; resize(); } }
-  }
+  // Drop sharpness, never frame rate, if the device cannot keep up or gets hot. A frame rate limit does not count as that: see pace.js.
+  if ((!debug || window.sa.auto) && !halted()) { const was = sharp.rung; if (sharp.feed(ms, gpu.ms) !== was) resize(); }
 }
-await goMenu(); if (save.salvage) openSalvage((f) => { fresh.add(f.id); setState('menu'); paintMenu(); }); if (debug) window.sa = { hud, openGreat, checkpoint, gb: () => gb, act, GREAT, openSalvage, asDeck: () => { document.body.classList.add('desk', 'pad'); hud.size(W, H, box); hud.key = ''; }, persist, sortie, finale, kinds, KINDS, TWISTS, PRIZES, SHIPS, PARTS, draw, mods, pace, gain, fit, loop: (f) => { drawn = f; requestAnimationFrame(frame); }, layout, openKeys, audio, pad, pollPad, get state() { return state; }, mode, setFree: (v) => { setFree(v); wearAll(); return goMenu(); }, openPaint, game, input, settings, cam, renderer, scene, tick, render, post, seat, title, setState, takeOff, openRun, newRun, finish, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, FAMILIES, SET, owned, routes, openBrief, openMap, openHangar, paintHangar, setView: (k, id) => { view = { kind: k, id }; paintHangar(); }, save, radio, update, look, notice, fx, THREE, MISSIONS, wipe, setRung: (r) => { rung = r; resize(); }, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
+await goMenu(); if (save.salvage) openSalvage((f) => { fresh.add(f.id); setState('menu'); paintMenu(); }); if (debug) window.sa = { hud, openGreat, checkpoint, gb: () => gb, act, GREAT, openSalvage, asDeck: () => { document.body.classList.add('desk', 'pad'); hud.size(W, H, box); hud.key = ''; }, persist, sortie, finale, kinds, KINDS, TWISTS, PRIZES, SHIPS, PARTS, draw, mods, pace, gain, fit, loop: (f) => { drawn = f; requestAnimationFrame(frame); }, layout, openKeys, audio, pad, pollPad, get state() { return state; }, mode, setFree: (v) => { setFree(v); wearAll(); return goMenu(); }, openPaint, game, input, settings, cam, renderer, scene, tick, render, post, seat, title, setState, takeOff, openRun, newRun, finish, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, FAMILIES, SET, owned, routes, openBrief, openMap, openHangar, paintHangar, setView: (k, id) => { view = { kind: k, id }; paintHangar(); }, save, radio, update, look, notice, fx, THREE, MISSIONS, wipe, setRung: (r) => { sharp.rung = r; resize(); }, sharp, step, due, probe, aboutRate, frame, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- install + offline
 let ask = null;
