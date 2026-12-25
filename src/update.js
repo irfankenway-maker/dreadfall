@@ -11,7 +11,7 @@ function paint() {
   $('pauseBtn').classList.toggle('new', r && settings.selfup); $('freshP').hidden = !r; $('freshP').textContent = `Version ${n} is ready. Update from the main menu.`; if (r && flying()) notice();
 }
 // the sign while flying: a few seconds, then only the dot on the pause button stays
-export function notice() { if (!update.ready || !settings.selfup) return; const e = $('news'); clearTimeout(shown); e.textContent = `Update ${update.next} ready`; e.className = 'on'; shown = setTimeout(() => (e.className = ''), 7000); }
+export function notice(text) { if (!text) { if (!update.ready || !settings.selfup) return; text = `Update ${update.next} ready`; } const e = $('news'); clearTimeout(shown); e.textContent = text; e.className = 'on'; shown = setTimeout(() => (e.className = ''), 7000 + text.length * 40); }
 function found(v, ready, held = false) { if (!v && !update.ready) { update.next = null; update.held = false; return paint(); } if (!newer(v, V) || update.next === v && update.ready === ready && update.held === held) return; update.next = v; update.ready = ready; update.held = held; paint(); }
 // Web: keep to the copy that is running now, or let go of it. The old copy is thrown away by sw.js once a newer page has arrived.
 const PIN = 'rednova-pin'; let was = null;
