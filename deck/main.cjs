@@ -1,6 +1,6 @@
 // The desktop and Steam Deck window. It serves the built game from its own address, so saves and offline files work as on the web.
 const { app, BrowserWindow, protocol, net, session, ipcMain } = require('electron'); const { spawn } = require('node:child_process'), fs = require('node:fs');
-const { check, drop } = require('./update.cjs'), { dress } = require('./art.cjs'), path = require('node:path'), { pathToFileURL } = require('node:url'), root = path.join(__dirname, 'dist');
+const { check, drop } = require('./update.cjs'), { dress } = require('./art.cjs'), { watch } = require('./screen.cjs'), path = require('node:path'), { pathToFileURL } = require('node:url'), root = path.join(__dirname, 'dist');
 app.setName('Red Nova'); app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required'); app.commandLine.appendSwitch('ignore-gpu-blocklist');
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 const windowed = process.argv.includes('--windowed') || process.env.REDNOVA_WINDOWED;
@@ -19,6 +19,8 @@ else app.whenReady().then(() => {
   const keep = () => session.defaultSession.flushStorageData(); setInterval(keep, 4000); w.on('close', keep);   // so closing from Steam never loses a save
   // Look for a new version soon after the start, then every twenty minutes of play.
   const tell = (what, v) => { if (!w.isDestroyed()) w.webContents.executeJavaScript(`window.dispatchEvent(new CustomEvent('${what}', { detail: ${JSON.stringify(v)} }))`).catch(() => {}); };
+  // How fast the Deck's screen runs right now. Its own frame limit changes that, and the browser does not notice.
+  let screen = null; watch((v) => { screen = v; tell('deck-screen', v); }); w.webContents.on('did-finish-load', () => screen && tell('deck-screen', screen));
   // With "Update by itself" off in the game's settings it only looks, and downloads when the player asks for it. The choice is kept in a file, so it holds from the first second.
   const pref = path.join(app.getPath('userData'), 'updates.json'); let auto = true; try { auto = JSON.parse(fs.readFileSync(pref, 'utf8')).auto !== false; } catch {}
   const look = async (take = auto) => { let seen; const v = await check((n) => { seen = n; tell(take ? 'deck-found' : 'deck-held', n); }, take); if (v) tell('deck-update', v); else if (take && seen) tell('deck-found', ''); };

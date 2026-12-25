@@ -20,7 +20,7 @@
     "publish": null,
     "afterPack": "./after-pack.cjs",
     "electronLanguages": ["en-US"],
-    "files": ["main.cjs", "preload.cjs", "update.cjs", "art.cjs", "art/**", "dist/**"],
+    "files": ["main.cjs", "preload.cjs", "update.cjs", "art.cjs", "screen.cjs", "art/**", "dist/**"],
     "toolsets": { "appimage": "1.0.3" },
     "directories": { "output": "out", "buildResources": "res" },
     "linux": {
