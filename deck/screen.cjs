@@ -1,4 +1,5 @@
-// How fast the Deck's screen really is, and what its limiter is set to. Gamescope writes both on the root window of the first X server. The game's own X server is never told:
+// How fast the Deck's screen really is, and what its limiter is set to. Gamescope writes the first on the root window of the first X server, Steam the second, and that one can be out of date.
+// The game's own X server is never told:
 // with the Deck's limit at 60 an OLED screen runs at 60, while the browser inside the game goes on believing in 90. Only reads; anywhere else than on a Deck it finds nothing and stays quiet.
 const net = require('node:net'), NAMES = ['GAMESCOPE_DISPLAY_REFRESH_RATE_FEEDBACK', 'GAMESCOPE_FPS_LIMIT'];
 // One conversation with an X server: say hello, ask for the two names, then for their numbers. done([hz, limit]) or done(null).
@@ -19,12 +20,13 @@ function ask(path, done) {
     }
   });
 }
-// Looks every two seconds and calls fn({ hz, limit }) when something changed. The first X server that knows is the one to ask from then on; if none does (a desktop, not a Deck), it stops.
+// Looks every second and calls fn({ hz, limit }) when something changed. The first X server that knows is the one to ask from then on. Where none does (a desktop, not a Deck), it asks less and less often.
 const rooms = (dir) => { try { return require('node:fs').readdirSync(dir).filter((f) => /^X\d+$/.test(f)).sort((a, b) => a.slice(1) - b.slice(1)).slice(0, 4).map((f) => dir + '/' + f); } catch { return []; } };
-exports.watch = (fn, { dir = '/tmp/.X11-unix', every = 2000 } = {}) => {
+exports.watch = (fn, { dir = '/tmp/.X11-unix', every = 1000 } = {}) => {
   let was = '', bad = 0, timer = null, off = false, home = '';
   const good = (v) => v && v[0] > 20 && v[0] < 400, first = (list, done) => (list.length ? ask(list[0], (v) => (good(v) ? done(v, list[0]) : first(list.slice(1), done))) : done(null, ''));
-  const go = () => first(home ? [home] : rooms(dir), (v, at) => { if (off) return; home = at; if (v) { bad = 0; if (was !== v.join()) { was = v.join(); fn({ hz: v[0], limit: v[1] }); } } else if (++bad >= 5) return was && fn({ hz: 0, limit: 0 }); timer = setTimeout(go, every); timer.unref?.(); });
+  const say = (hz, limit) => { const s = hz + ' ' + limit; if (s !== was) { was = s; fn({ hz, limit }); } };
+  const go = () => first(home ? [home] : rooms(dir), (v, at) => { if (off) return; home = at; if (v) { bad = 0; say(v[0], v[1]); } else if (++bad === 4 && was) say(0, 0); timer = setTimeout(go, every * (bad < 5 ? 1 : 15)); timer.unref?.(); });
   if (process.platform === 'linux') go(); return () => { off = true; clearTimeout(timer); };
 };
 exports.ask = ask;

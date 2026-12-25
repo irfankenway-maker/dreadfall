@@ -440,7 +440,7 @@ $('freeBtn').onclick = () => { audio.startAudio(); audio.play('buy'); setFree(!m
 if (desktop) { $('quitGame').hidden = false; $('quitGame').onclick = () => window.close(); addEventListener('blur', pause); setMode(true); setTimeout(paintLegend, 3200); }
 
 // ---------------------------------------------------------------- loop
-let drawn = null, busy = 0, last = performance.now(), boltT = 1; const BOLTS = [new THREE.Color(3, .28, .14), new THREE.Color(.25, 3, .35), new THREE.Color(.25, .85, 3.3)], bv = new THREE.Vector3(), bd = new THREE.Vector3();
+let drawn = null, last = performance.now(), boltT = 1; const BOLTS = [new THREE.Color(3, .28, .14), new THREE.Color(.25, 3, .35), new THREE.Color(.25, .85, 3.3)], bv = new THREE.Vector3(), bd = new THREE.Vector3();
 // Said once: a limit that this screen cannot show evenly gives less than its number.
 const tellRate = () => { if (state !== 'play' || settings.toldRate || !pace.sure || given() > pace.limit * .9 || pace.screen < pace.limit) return; settings.toldRate = true; saveSettings(); notice(`${pace.limit} would be uneven on this screen, so you get a steady ${given()}`); };
 const steady = () => { probe(); const was = sharp.rung; sharp.reset(); if (sharp.rung !== was) { resize(); render(0); } }; addEventListener('focus', probe); document.addEventListener('visibilitychange', probe);
@@ -453,11 +453,10 @@ function tick(dt) {
   audio.war(state === 'play' && !game.dead ? game.war : 0); audio.engine(state === 'play' && !game.dead, Math.min(1, game.boosting), Math.min(1, Math.hypot(game.p.sx, game.p.sy)), game.p.speed);
 }
 function frame(t) {
-  requestAnimationFrame(frame); const still = halted(); if (!due(t, still)) return; const from = performance.now(), ms = t - last; last = t; if (ms <= 0 || document.hidden) return;
+  requestAnimationFrame(frame); const still = halted(); if (!due(t, still)) return; const ms = t - last; last = t; if (ms <= 0 || document.hidden) return;
   // Drop sharpness, never frame rate, if the device cannot keep up or gets hot. A frame rate limit does not count as that: see pace.js. Before the drawing, because a new size empties the picture.
   if (!still && (!debug || window.sa.auto)) { const was = sharp.rung; if (sharp.feed(ms, gpu.ms) !== was) resize(); } const dt = still ? Math.min(ms, 50) / 1000 : step(ms) / 1000;
   pollPad(dt); tick(dt); if (state === 'keys') litKeys(); if (!halted()) render(dt); drawn?.(t, dt);
-  if (!still) { pace.last = performance.now() - from; busy += (pace.last - busy) * .1; pace.work = Math.max(busy, gpu.ms); }
 }
 await goMenu(); if (save.salvage) openSalvage((f) => { fresh.add(f.id); setState('menu'); paintMenu(); }); if (debug) window.sa = { hud, openGreat, checkpoint, gb: () => gb, act, GREAT, openSalvage, asDeck: () => { document.body.classList.add('desk', 'pad'); hud.size(W, H, box); hud.key = ''; }, persist, sortie, finale, kinds, KINDS, TWISTS, PRIZES, SHIPS, PARTS, draw, mods, pace, gain, fit, loop: (f) => { drawn = f; requestAnimationFrame(frame); }, layout, openKeys, audio, pad, pollPad, get state() { return state; }, mode, setFree: (v) => { setFree(v); wearAll(); return goMenu(); }, openPaint, game, input, settings, cam, renderer, scene, tick, render, post, seat, title, setState, takeOff, openRun, newRun, finish, setSel: (i) => { sel = i; war = true; }, ORDERS, BOONS, FAMILIES, SET, owned, routes, openBrief, openMap, openHangar, paintHangar, setView: (k, id) => { view = { kind: k, id }; paintHangar(); }, save, radio, update, look, notice, fx, THREE, MISSIONS, wipe, setRung: (r) => { sharp.rung = r; resize(); }, sharp, step, due, probe, told, aboutRate, tellRate, frame, fly: (i) => { war = false; pick = i; return takeOff(); } }; else requestAnimationFrame(frame);
 
