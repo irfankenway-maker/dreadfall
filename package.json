@@ -1,6 +1,6 @@
 {
   "name": "red-nova",
-  "version": "1.11.3",
+  "version": "1.11.4",
   "description": "Starfighters against star dreadnoughts, on your phone",
   "private": true,
   "type": "module",

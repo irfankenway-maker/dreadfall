@@ -15,7 +15,7 @@ const near = (ms, k) => { const f = 1000 / ms, s = SPEEDS.reduce((a, r) => (Math
 // But two clocks never quite agree, and a busy moment leaves a row that nothing would ever shorten again: from then on everything is seen 50 ms late. Only a call that had to wait
 // for the screen tells when the screen took a frame, and the browser dates such a call back to its own last beat, so `late` is needed: how long after its time it really came.
 // Now and then, and after every busy moment, the row is filled on purpose for a tenth of a second (`sound`). That gives the screen's own clock, and the frames after it are
-// timed to be ready just before the screen wants them. Nobody sees it: the screen goes on showing a new frame every time.
+// timed to be ready just before the screen wants them. The screen goes on showing a new frame every time; only the first two times, while the length of the row is being found out, one frame stays for two turns.
 // Where the Deck does not tell, everything is drawn for a moment, to see how many frames get through. `base` is the rate that the limit then divides.
 const SLACK = 1.1, own = (rate) => Math.abs(rate / pace.screen - 1) < .03, real = () => (pace.soft && pace.panel ? pace.panel / Math.ceil(pace.panel / (pace.screen * 1.03)) : pace.screen);   // no more than the browser can call, but always evenly on the screen
 export const share = (rate, limit = pace.limit) => { const k = Math.max(1, Math.ceil(rate / (limit * SLACK))); return k > 1 && rate / k < 28 ? k - 1 : k; };   // one frame per so many refreshes; a rate just over the limit is let through whole, and it never gets as slow as 22 or 24
@@ -27,26 +27,27 @@ let last = 0, next = 0, base = 0, free = 0, idle = false, gaps = [], known = fal
 let hush = 0, calls = [], skip = 0, n = 0, sum = 0, all = 0, took = 0, first = 0, miss = 0;          // finding out
 let quick = false, since = 0, again = 3e4, asked = -1e9, low = 0, drawn = [];   // checking later
 let came = 0, was = 0, drew = false, full = 0, rough = 0, behind = 0, lag = 0, need = 9;   // came: when the last call really was there, was: the browser's time for it. full: how often the calls wait for the screen now. rough: when it was last too busy. need: ms of work for one frame
-let beat = 0, off = 1, pop = 0, heard = 0, depth = 4, sound = 0, hits = [], mark = 0, tail = 0, ask = 0, dull = 0, vain = 0, lead = 0, left = 0, more = 0, rest = 3e3, spare = 0, peak = 0, wanted = 0, shown = 0, guess = 2, bumps = 0, bump = 0, roomy = false;   // the screen's clock and the row, see lock()
+let beat = 0, off = 1, pop = 0, heard = 0, depth = 4, sound = 0, hits = [], mark = 0, tail = 0, ask = 0, dull = 0, vain = 0, lead = 0, left = 0, more = 0, rest = 3e3, spare = 5, peak = 0, wanted = 0, shown = 0, guess = 2, bumps = 0, bump = 0, roomy = false;   // the screen's clock and the row, see lock()
 const fresh = () => { n = sum = all = took = first = miss = less = 0; };
 export function probe() { pace.every = 0; pace.sure = !pace.soft; hush = pace.soft && !(known && pace.panel) ? 24 : 0; calls = []; quick = false; again = 3e4; skip = 0; fresh(); }   // look again at how fast it goes: on a new screen, with another limit, back in the window
 // The Deck says how often its screen refreshes now, and what its limiter is set to. The second number can be an old one, so a change of it only means: look again.
-let news = ''; export function told(hz, limit = 0) { const s = hz + ' ' + limit; if (s === news) return; news = s; pace.panel = hz > 20 && hz < 400 ? hz : 0; pace.out = 0; beat = 0; depth = 4; guess = 2; spare = 0; probe(); }
+let news = ''; export function told(hz, limit = 0) { const s = hz + ' ' + limit; if (s === news) return; news = s; const near = Math.abs(hz / pace.panel - 1) < .03; pace.panel = hz > 20 && hz < 400 ? hz : 0; pace.out = 0; beat = 0; if (!near) { depth = 4; guess = 2; spare = 5; } probe(); }
 globalThis.addEventListener?.('deck-screen', (e) => told(e.detail.hz, e.detail.limit));   // from deck/main.cjs
 const keeps = (t) => { while (drawn.length && t - drawn[0] > 1200) drawn.shift(); const k = drawn.length > 1200 / pace.every - 3; if (k) low = 0; else if (!low) low = t; return k; };   // do as many frames get through as planned? `low`: since when not
+const doubt = (rate) => (pace.panel && Math.abs(rate / pace.panel - 1) < .01 ? .004 : .0015);   // the Deck tells whole numbers: 60 can be 59.8. A limiter that lets every second frame through is as exact as that, but can move by a turn
 function hold(rate, t, went = rate) {
-  if (!beat || Math.abs(rate / base - 1) > .003) { beat = 1000 / rate; off = .0015; pop = heard = 0; }
+  if (!beat || Math.abs(rate / base - 1) > .003) { beat = 1000 / rate; pop = heard = 0; off = doubt(rate); }
   base = rate; free = went; pace.out = own(rate) ? 0 : rate; pace.every = (own(rate) || fits(rate) ? share(rate) : 1) * 1000 / rate; settle(pace.every); quick = false; pace.sure = true;
   since = ask = t; next = t + pace.every; drawn = []; low = full = rough = behind = lag = peak = sound = left = shown = 0; fresh(); return true;
 }
 // beat: how long the screen shows one frame, off: how wrong that can still be (a part of it), pop: a moment when it took one out of the row. heard: the one before, to compare with. mark: when the row was last filled, tail: when the last frame before that is on the screen (0: not known).
 // depth: how many frames the row holds, guess: whether that still has to be found out.
 const mid = (l) => l.sort((a, b) => a - b)[l.length >> 1], after = (t) => pop + Math.ceil((t - pop) / beat) * beat;
-const ahead = () => Math.min(beat * (depth - .1), need + 500 / pace.screen + 7 + spare + (roomy ? beat : 0));   // how long before the screen wants it a frame is best drawn: its own work, half a call because calls come when they come, and a little to spare; more if that has been too little, and one whole frame more (`roomy`) while the game keeps having small hitches, so that they are not seen
+const ahead = () => Math.min(beat * (depth - .1), need + 500 / pace.screen + 7 + spare + (roomy ? beat : 0));   // how long before the screen wants it a frame is best drawn: its own work, half a call because calls come when they come, and a little to spare; more if that has been too little, and one whole frame more (`roomy`) while the game keeps having small hitches, so that most of them are not seen. `spare` begins with 5: the browser and the Deck need some time for each frame too, which nothing here can measure, and it grows when frames come too late without a reason
 export const room = (t) => (wanted ? wanted - t : 1e3);   // ms from now until the screen wants the frame that is being drawn
 function lock() {
   const at = mid(hits.map((h, i) => h + (hits.length - 1 - i) * beat)), past = at - heard, k = Math.round(past / beat), miss = past - k * beat;
-  if (heard && past * off < beat * .4) { if (Math.abs(miss) > Math.max(3, past * off * 1.5)) off = .0015; else if (past * off > 1.5 || past > 6e4) { beat += miss / k; off = Math.max(2e-5, 1.5 / past); } }
+  if (heard && past * off < beat * .4) { if (Math.abs(miss) > Math.max(3, past * off * 1.5)) off = doubt(base); else if (past * off > 1.5 || past > 6e4) { beat += miss / k; off = Math.max(2e-5, 1.5 / past); } }
   heard = pop = at;
 }
 // Where the browser's beat is the screen's, whether frames wait only shows when the row is full, or when the chip has fallen behind for a moment. Then as many are left out, one by one.
@@ -73,7 +74,7 @@ export function due(t, still = false, late = 0, work = 0, chips = [], chip = 0) 
   if (idle) { idle = false; again = 3e4; came = c; was = t; if (pace.every && pace.soft && !pace.panel) return open(true); if (!pace.every) { fresh(); skip = 6; } next = t + pace.every; return true; }
   const wait = drew ? c - Math.max(came + work, was + tick) : 0, held = wait > tick * .2; if (drew) full += (held - full) * .1; came = c; was = t;   // did this call wait for something that is not the game? Then the row was full
   const e = pace.every || tick; if (pace.soft && drew) { if (work > e * .9 || wait > e) { rough = c; if (wait > e) behind = c; if (work > tick * .97 && late > tick * .2) peak = Math.max(peak, e * .5); } }   // the browser calls again at once after a call that came late: that is one frame too many
-  if (pace.soft) for (const [m, left] of chips) { lag = Math.max(0, Math.min(lag + m - e, e * 3)); if (lag < 1) lag = 0; peak = Math.max(peak, lag); if (lag > e * .3 || m + lag > left) rough = behind = c; }   // has the chip fallen behind, or was a frame ready too late?
+  if (pace.soft) for (const [m, left] of chips) { lag = Math.max(0, Math.min(lag + m - e, e * 3)); if (lag < 1) lag = 0; peak = Math.max(peak, lag); if (lag > e * .3 || m + lag > left) { rough = behind = c; if (c - bump > 700) bumps++; bump = c; } }   // has the chip fallen behind, or was a frame ready too late?
   const yes = () => { drew = true; drawn.push(t); return true; }, no = () => (drew = false);
   if (pace.every && !pace.soft) { if (t + Math.min(tick / 2, pace.every * .3) < next) return false; next = t + pace.every; return true; }
   if (pace.every) {
@@ -88,14 +89,14 @@ export function due(t, still = false, late = 0, work = 0, chips = [], chip = 0) 
     if (pace.every > beat * 1.5) { if (t + tick / 2 < next) return no(); next += pace.every; if (next < t) next = t + pace.every; return yes(); }
     if (!sound && !(rough && c - rough < 400) && (c > ask || rough && c - mark > 2e3 || full > .7 && c - mark > 1500 * 2 ** vain)) {
       if (full > .7 && c - mark < 3500 * 2 ** vain) { vain = Math.min(vain + 1, 6); if (vain > 2 && t - asked > 6e4) { asked = t; return open(false); } } else vain = 0;   // full again and again: something is slower than it says, or the graphics are. Less often each time, for it costs a frame
-      hits = []; tail = behind || full > .7 || !(shown > c - beat) ? 0 : shown; pace.even = 1e3; mark = c; sound = 1; return yes();
+      if (full > .7 && !rough) spare = Math.min(spare + 3, 14); hits = []; tail = behind || full > .7 || !(shown > c - beat) ? 0 : shown; pace.even = 1e3; mark = c; sound = 1; return yes();
     }
     if (sound) {
-      if (held) hits.push(c); else hits = []; if (hits.length < 3) { if (++sound < 20) return yes(); sound = 0; pace.even = 0; if (!pace.panel && !dull) { dull = 1; asked = t; return open(false); } ask = c + 3e4 * 2 ** Math.min(4, dull++); next = c + pace.every; return yes(); }   // nothing ever waits here, so there is no row
+      if (held) hits.push(c); else hits = []; if (hits.length < 3) { if (++sound < 20) return yes(); sound = rough = full = 0; pace.even = 0; if (!pace.panel && !dull) { dull = 1; asked = t; return open(false); } ask = c + 3e4 * 2 ** Math.min(4, dull++); next = c + pace.every; return yes(); }   // nothing ever waits here, so there is no row
       // How many does the row hold? Too many assumed costs one frame that stays for two turns, and the next count is right; too few assumed is never noticed. So it begins with 4, and checks the first count with one more.
       lock(); const n = tail && !behind ? Math.max(2, Math.min(4, Math.round((tail - hits[0]) / beat) + sound - 1)) : 0; let one = 0;
       if (n && guess > 1) { depth = n; guess = n < 4 ? 1 : 0; one = guess; } else if (n && guess) { if (n > depth) { depth = n; spare = 3; } guess = 0; } else if (n > depth) depth = n; else if (n && n < depth) spare = Math.min(spare + 2, 14);   // fuller than it should have been: some frame came too late
-      sound = dull = full = rough = behind = 0; pace.even = 1; mark = c; ask = c + Math.max(3e3, Math.min(9e4, beat * .3 / off)); lead = ahead(); next = pop + (depth + one) * beat - lead; return no();
+      sound = dull = full = rough = behind = 0; pace.even = 1; mark = c; ask = c + Math.max(600, Math.min(9e4, beat * .3 / off)); lead = ahead(); next = pop + (depth + one) * beat - lead; return no();
     }
     if (c + tick / 2 < next) return no(); wanted = shown = next + lead; const d = Math.max(-.05, Math.min(.4, ahead() - lead)); lead += d; next += beat - d; spare = Math.max(0, spare - 4e-4); bumps *= 1 - pace.every / 3e4; roomy = bumps > (roomy ? 1.5 : 4);
     if (c + need + 1 > shown) { shown = after(c + need + 1); next = Math.max(c - tick, Math.min(c + beat, shown + beat - lead)); if (c - bump > 700) bumps++; bump = c; } return yes();   // a call that came too late: this frame is on the screen later, and the next one right after it
@@ -121,7 +122,7 @@ export function step(ms) {
   const real = Math.min(ms, 50); if (!pace.soft || !usual) { settle(real); return real; }
   if (pace.even) { pace.even--; if (ms < 120) { if (Math.abs(usual / pace.every - 1) > .2) settle(pace.every); owed += ms - usual; return usual; } }   // a row that is filled and shortened on purpose: on the screen these frames are as even as all others
   if (ms > 120 || ms > usual * 2.4) { owed = 0; if (++long > 3) usual = real; return real; } long = 0;   // one frame that hung says nothing about the next ones
-  few.push(ms); if (few.length > 4) few.shift(); const plan = pace.every, now = plan && usual > plan * 1.2 && ms < plan * 1.4 && few.at(-2) < plan * 1.4 ? plan : few.length > 3 ? (few[0] + few[1] + few[2] + few[3]) / 4 : usual; if (now < usual * .8 || now > usual * 1.25) settle(now);   // much quicker or slower than before: follow at once, or the game would race or crawl
+  few.push(ms); if (few.length > 4) few.shift(); const plan = pace.every, now = plan && usual > plan * 1.2 && ms < plan * 1.4 && few.at(-2) < plan * 1.4 ? plan : few.length > 3 ? (few[0] + few[1] + few[2] + few[3]) / 4 : usual; if (now < usual * .8 || now > usual * 1.25) usual = now;   // much quicker or slower than before: follow at once, or the game would race or crawl
   usual += (ms - usual) * (pace.every ? .03 : .07); const s = Math.max(usual * .6, Math.min(usual * 1.4, usual + owed * .09)); owed += ms - s; return Math.min(s, 50);
 }
 
@@ -138,10 +139,10 @@ export class Sharp {
     if (goal !== this.goal) { this.goal = goal; this.all.length = 0; } this.hold--; this.rest--; if (++this.age > 900 && this.from < 0 && this.bad >= this.rung) { this.bad = this.rung - 1; this.wait = Math.max(600, this.wait / 4); } if (ms > 200) return this.rung; this.all.push(ms); if (this.all.length < (this.from >= 0 ? 45 : 90)) return this.rung;
     const a = this.all.sort((x, y) => x - y), k = Math.floor(a.length * .97); let avg = 0; for (let i = 0; i < k; i++) avg += a[i] / k; a.length = 0;   // a few that hung are not the picture's fault
     if (this.cap && avg < this.cap * .92) this.cap = 0; const top = Math.max(goal, this.cap);
-    if (this.from >= 0) { if (avg < this.was * .94 || avg < goal * 1.015) { this.hold = this.next(); this.from = -1; } else if (this.rung < this.end && this.rung - this.from < 3) return ++this.rung; else { this.rest = 1500; this.cap = this.was; this.rung = this.from; this.from = -1; return this.rung; } }
-    const over = pace.soft && gpu > goal * .985 && avg > goal * 1.003;   // only just too slow is seen too: one frame in thirty stays for two turns
+    if (this.from >= 0) { if (avg < this.was * .94 || avg < goal * 1.015 && !(pace.soft && gpu > goal)) { this.hold = this.next(); this.from = -1; } else if (this.rung < this.end && this.rung - this.from < 3) return ++this.rung; else { this.rest = 1500; this.cap = this.was; this.rung = this.from; this.from = -1; return this.rung; } }
+    const over = pace.soft && gpu > goal * (avg > goal * 1.003 ? .985 : 1.003) && avg > this.cap * 1.12;   // only just too slow is seen too: at 17 ms one frame in sixty stays for two turns
     if (avg > Math.max(goal * 1.02, this.cap * 1.12) || over) { if (pace.soft && gpu && gpu < goal * .8) this.cap = avg; else if (this.rung < this.end && (this.rest < 0 || avg > this.cap * 1.35)) { if (this.age < 900) { this.wait = Math.min(14400, Math.max(600, this.wait) * 2); this.bad = this.rung; } this.from = this.rung++; this.was = avg; this.hold = this.next(); } }
-    else if (this.rung > 0 && this.hold < 0 && avg < top * 1.015 && !(gpu > top * .92)) { this.rung--; this.age = 0; this.hold = this.next(); }
+    else if (this.rung > 0 && this.hold < 0 && avg < top * 1.015 && !(gpu > top * (pace.soft ? .78 : .92))) { this.rung--; this.age = 0; this.hold = this.next(); }
     return this.rung;
   }
 }
